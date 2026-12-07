@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const rootPath = path.resolve(__dirname, '..', process.argv[2] || '.');
-const resourceBase = JSON.parse(fs.readFileSync(path.join(rootPath, 'project.json'), 'utf8')).syncUrl;
+const {syncUrl:resourceBase, sheetId} = JSON.parse(fs.readFileSync(path.join(rootPath, 'project.json'), 'utf8'));
 const html = fs.readFileSync(path.join(rootPath, 'src-tauri/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
@@ -18,17 +18,9 @@ class Element {
   set innerHTML(value) { this.html = value; this.childNodes = []; }
   get innerHTML() { return this.html ?? this.text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'); }
 }
-const fixture = () => ({
-  exams: [{date:'2099-12-01', subject:'<img src=x onerror=alert(1)>', range:'第一課'}],
-  homework: [{date:'2099-12-01', item:'作文', link:'https://example.com/work'}],
-  matters: [{date:'2099-12-02', item:'班會', link:''}],
-  links: [
-    {label:'相對圖片', url:'https://example.com', image:'qr/test.png', hint:''},
-    {label:'遠端圖片', url:'https://example.com', image:'https://example.com/test.png', hint:''},
-    {label:'不安全連結', url:'javascript:alert(1)', image:'', hint:''},
-  ],
-  calendar: {url:'https://calendar.google.com/calendar/embed'},
-});
+const fixture = fs.readFileSync(path.join(__dirname, 'fixtures/board.csv'), 'utf8');
+const sheetPath = html.match(/<script src="([^"]*sheet\.js)">/)[1];
+const sheetScript = fs.readFileSync(path.join(rootPath, 'src-tauri', sheetPath), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 function openPage() {
@@ -36,7 +28,7 @@ function openPage() {
   const nodes = Object.fromEntries(ids.map(id => [id, new Element()]));
   const documentEvents = {}, windowEvents = {}, timers = new Map(), requests = [], opened = [];
   let nextTimer = 0;
-  let respond = async () => ({ok:true, json:async () => fixture()});
+  let respond = async () => ({ok:true, text:async () => fixture});
   const document = {
     visibilityState:'visible', getElementById:id => nodes[id],
     createElement:() => new Element(), createTextNode:text => ({textContent:text}),
@@ -53,6 +45,7 @@ function openPage() {
     clearTimeout:id => timers.delete(id),
     fetch:(url, options) => { requests.push({url, options}); return respond(url, options); },
   });
+  vm.runInContext(sheetScript, context);
   vm.runInContext(script, context);
   return {nodes, context, document, documentEvents, windowEvents, timers, requests, opened,
     setResponse:handler => { respond = handler; }};
@@ -60,7 +53,7 @@ function openPage() {
 
 (async () => {
   const config = JSON.parse(fs.readFileSync(path.join(rootPath, 'src-tauri/tauri.conf.json')));
-  assert.deepEqual(config.build.frontendDist, ['index.html']);
+  assert.deepEqual(config.build.frontendDist, ['index.html', sheetPath]);
   const capability = JSON.parse(fs.readFileSync(path.join(rootPath, 'src-tauri/capabilities/default.json')));
   assert.ok(capability.permissions.some(permission => permission.identifier === 'opener:allow-open-url'));
   for (const match of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) new vm.Script(match[1]);
@@ -73,13 +66,13 @@ function openPage() {
   const request = page.requests[0];
   const requestUrl = new URL(request.url);
   assert.match(requestUrl.searchParams.get('v'), /^\d+$/);
-  requestUrl.search = '';
-  assert.equal(requestUrl.href, new URL('config.json', resourceBase).href);
+  requestUrl.searchParams.delete('v');
+  assert.equal(requestUrl.href, `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`);
   assert.equal(request.options.cache, 'no-store');
   assert.equal(request.options.credentials, 'omit');
   assert.equal(page.nodes.examList.childNodes.length, 1);
   assert.match(page.nodes.examList.childNodes[0].innerHTML, /&lt;img/);
-  assert.equal(page.nodes.homeworkList.childNodes[0].childNodes[1].textContent, '作文');
+  assert.equal(page.nodes.homeworkList.childNodes[0].childNodes[1].textContent, '國文作文\n第二段');
   assert.equal(page.nodes.quickLinks.childNodes.length, 2);
   const imageUrl = new URL(page.nodes.quickLinks.childNodes[0].childNodes[0].src);
   assert.match(imageUrl.searchParams.get('v'), /^\d+$/);
@@ -91,7 +84,7 @@ function openPage() {
     absoluteImage.search = '';
   }
   assert.equal(absoluteImage.href, 'https://example.com/test.png');
-  assert.equal(page.nodes.calendarWrap.childNodes[0].src, fixture().calendar.url);
+  assert.equal(page.nodes.calendarWrap.childNodes[0].src, 'https://calendar.google.com/calendar/embed');
   assert.match(page.nodes.syncStatus.textContent, /本次取得時間/);
 
   let prevented = false;
@@ -123,7 +116,7 @@ function openPage() {
   assert.equal(page.nodes.refreshButton.disabled, false);
   assert.equal(page.timers.size, 0);
 
-  page.setResponse(async () => ({ok:true, json:async () => fixture()}));
+  page.setResponse(async () => ({ok:true, text:async () => fixture}));
   page.document.visibilityState = 'hidden';
   page.windowEvents.online();
   page.documentEvents.visibilitychange();
@@ -137,7 +130,7 @@ function openPage() {
   await flush();
   assert.equal(page.requests.length, count + 3);
   assert.match(page.nodes.syncStatus.textContent, /本次取得時間/);
-  page.setResponse(async () => ({ok:true, json:async () => ({exams:[{}]})}));
+  page.setResponse(async () => ({ok:true, text:async () => '<html>Sign in</html>'}));
   await vm.runInContext('loadConfig()', page.context);
   assert.match(page.nodes.syncStatus.textContent, /更新失敗/);
   assert.equal(page.nodes.refreshButton.disabled, false);

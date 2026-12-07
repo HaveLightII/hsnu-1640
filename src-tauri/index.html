@@ -427,9 +427,11 @@
   document.getElementById("themeToggle").addEventListener("click", window.classBoardTheme.toggle);
 </script>
 
+<script src="sheet.js"></script>
 <script>
   // project-settings:start
   const resourceBase = new URL("https://raw.githubusercontent.com/havelightii/hsnu-1640/main/", window.location.href).href;
+  const sheetId = "1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7e-g";
   // project-settings:end
   let isLoading = false;
   let assetVersion = "";
@@ -631,30 +633,6 @@
     container.appendChild(anchor);
   }
 
-  function validateConfig(config) {
-    if (!config || typeof config !== "object") throw new Error("設定不是物件");
-    const fields = {
-      exams: ["date", "subject", "range"],
-      homework: ["date", "item", "link"],
-      matters: ["date", "item", "link"],
-      links: ["label", "url", "image", "hint"]
-    };
-    for (const [key, names] of Object.entries(fields)) {
-      if (!Array.isArray(config[key])) throw new Error(`設定缺少 ${key} 陣列`);
-      for (const row of config[key]) {
-        if (!row || names.some(name => typeof row[name] !== "string")) {
-          throw new Error(`${key} 欄位不完整或不是字串`);
-        }
-        if (names.includes("date") && !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) {
-          throw new Error(`${key} 日期格式錯誤`);
-        }
-      }
-    }
-    if (!config.calendar || typeof config.calendar.url !== "string") {
-      throw new Error("設定缺少 calendar.url");
-    }
-  }
-
   function showLoadError(message) {
     document.getElementById("noticeBar").style.display = "none";
     for (const id of ["examList", "homeworkList", "matterList", "quickLinks", "calendarWrap"]) {
@@ -678,16 +656,7 @@
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15000);
     try {
-      const requestUrl = new URL("config.json", resourceBase);
-      requestUrl.searchParams.set("v", String(Date.now()));
-      const response = await fetch(requestUrl.href, {
-        cache: "no-store",
-        credentials: "omit",
-        signal: controller.signal
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const config = await response.json();
-      validateConfig(config);
+      const config = await loadBoardSheet(sheetId, controller.signal);
       assetVersion = String(Date.now());
       renderExams(config.exams);
       renderMatters(config.homework, "homeworkList", "作業");

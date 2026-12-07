@@ -412,9 +412,11 @@
   document.getElementById("themeToggle").addEventListener("click", window.classBoardTheme.toggle);
 </script>
 
+<script src="src-tauri/sheet.js"></script>
 <script>
   // project-settings:start
   const resourceBase = new URL("./", window.location.href).href;
+  const sheetId = "1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7e-g";
   // project-settings:end
   const weekdayNames = ["日", "一", "二", "三", "四", "五", "六"];
 
@@ -603,18 +605,8 @@
     container.appendChild(frame);
   }
 
-  fetch(new URL("config.json", resourceBase).href, { cache: "no-store" })
-    .then(res => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    })
+  loadBoardSheet(sheetId)
     .then(config => {
-      for (const key of ["exams", "homework", "matters", "links"]) {
-        if (!Array.isArray(config[key])) throw new Error(`設定缺少 ${key} 陣列`);
-      }
-      if (!config.calendar || typeof config.calendar.url !== "string") {
-        throw new Error("設定缺少 calendar.url");
-      }
       renderExams(config.exams);
       renderMatters(config.homework, "homeworkList", "作業");
       renderMatters(config.matters);
@@ -629,7 +621,7 @@
         container.replaceChildren();
         const message = document.createElement(id.endsWith("List") ? "li" : "p");
         message.className = "status-msg";
-        message.textContent = `讀取 config.json 失敗：${error.message}`;
+        message.textContent = `讀取公告試算表失敗：${error.message}`;
         container.appendChild(message);
       }
     });

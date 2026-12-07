@@ -1,5 +1,6 @@
 """班級公告統一管理工具，僅使用 Python 標準函式庫。"""
 import argparse
+import csv
 from html import escape
 import json
 import os
@@ -14,8 +15,9 @@ from urllib.parse import urlparse
 configPath = Path(__file__).resolve().with_name("config.json")
 projectPath = Path(__file__).resolve().parent
 projectFields = {"appName": "App 名稱", "pageTitle": "頁面標題", "subtitle": "副標題",
-                 "footer": "頁尾與聯絡資訊", "syncUrl": "App／共同同步基底網址",
-                 "websiteSyncUrl": "網站同步基底網址（./ 表示同目錄）", "appIdentifier": "Android App 識別碼"}
+                 "footer": "頁尾與聯絡資訊", "syncUrl": "App／共同 QR 圖片基底網址",
+                 "websiteSyncUrl": "網站 QR 圖片基底網址（./ 表示同目錄）", "appIdentifier": "Android App 識別碼",
+                 "sheetId": "公告 Google 試算表 ID"}
 sectionFields = {
     "exams": ("date", "subject", "range"),
     "homework": ("date", "item", "link"),
@@ -105,6 +107,17 @@ def sortRows(config):
     return changed
 
 
+def exportSheet(config, output):
+    columns = ("類別", "日期", "科目", "範圍", "內容", "名稱", "網址", "圖片", "提示")
+    labels = {**fieldLabels, "link": "網址", "image": "圖片", "hint": "提示"}
+    writer = csv.DictWriter(output, fieldnames=columns)
+    writer.writeheader()
+    for section, category in (("exams", "小考"), ("homework", "作業"), ("matters", "事項"), ("links", "連結")):
+        for row in config[section]:
+            writer.writerow({"類別": category, **{labels[key]: value for key, value in row.items()}})
+    writer.writerow({"類別": "行事曆", "網址": config["calendar"]["url"]})
+
+
 def saveConfig(path, config):
     # 同目錄暫存後原子替換，避免寫入中斷造成半份 JSON。
     sortRows(config)
@@ -175,6 +188,8 @@ def validateProject(settings):
             url.port
         except ValueError as error:
             raise ValueError("同步網址的連接埠無效") from error
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", settings["sheetId"]):
+        raise ValueError("請填入試算表網址 /d/ 與 /edit 之間的檔案 ID")
     identifier = settings["appIdentifier"]
     reserved = set("""abstract as assert boolean break byte case catch char class const continue
         default do double else enum extends false final finally float for fun goto if implements
@@ -186,8 +201,12 @@ def validateProject(settings):
         raise ValueError("App 識別碼須為至少三段的小寫 Java 套件名稱，例如 org.example.class1640")
 
 
-def loadProject(root):
+def loadProject(root, sheetId=None):
     settings = json.loads((root / "project.json").read_text(encoding="utf-8"))
+    if isinstance(settings, dict) and "sheetId" not in settings:
+        if not sheetId:
+            raise ValueError("請以 project set --sheet-id 指定這個專案的公告試算表 ID")
+        settings["sheetId"] = sheetId
     validateProject(settings)
     return settings
 
@@ -208,11 +227,6 @@ def saveProject(root, settings):
     for name, baseKey in (("index.html", "websiteSyncUrl"), ("src-tauri/index.html", "syncUrl")):
         path = root / name
         text = path.read_text(encoding="utf-8")
-        oldBase = re.search(r'const resourceBase = new URL\((".*?"), window.location.href\).href;', text)
-        if name.startswith("src-tauri"):
-            if not oldBase:
-                raise ValueError("App 同步網址標記不存在")
-            oldUrl = urlparse(json.loads(oldBase[1]))
         for pattern, replacement in (
             (r"<title>.*?</title>", f"<title>{escape(settings['pageTitle'])}</title>"),
             (r"<h1>.*?</h1>", f"<h1>{escape(settings['pageTitle'])}</h1>"),
@@ -221,15 +235,12 @@ def saveProject(root, settings):
         ):
             text = replaceProjectText(text, pattern, replacement)
         baseJson = json.dumps(settings[baseKey], ensure_ascii=True).replace("<", "\\u003c")
-        text = replaceProjectText(text, r"// project-settings:start.*?// project-settings:end",
-                                  f"// project-settings:start\n  const resourceBase = new URL({baseJson}, window.location.href).href;\n  // project-settings:end")
+        block = ("// project-settings:start\n"
+                 f"  const resourceBase = new URL({baseJson}, window.location.href).href;\n"
+                 f"  const sheetId = {json.dumps(settings['sheetId'])};\n"
+                 "  // project-settings:end")
+        text = replaceProjectText(text, r"// project-settings:start.*?// project-settings:end", block)
         changes[path] = text.encode("utf-8")
-    newUrl = urlparse(settings["syncUrl"])
-    csp = tauri["app"]["security"]["csp"]
-    oldOrigin = f"{oldUrl.scheme}://{oldUrl.netloc}"
-    newOrigin = f"{newUrl.scheme}://{newUrl.netloc}"
-    sources = [source for source in csp["connect-src"].split() if source != oldOrigin]
-    csp["connect-src"] = " ".join(dict.fromkeys([*sources, newOrigin]))
     tauri["productName"] = settings["appName"]
     tauri["identifier"] = settings["appIdentifier"]
     tauri["app"]["windows"][0]["title"] = settings["appName"]
@@ -450,6 +461,7 @@ def buildParser():
     parser = argparse.ArgumentParser(description="班級公告管理；無子指令時進入互動模式")
     parser.add_argument("--config", type=Path, default=configPath, help="設定檔路徑")
     commands = parser.add_subparsers(dest="command")
+    commands.add_parser("export-csv", help="將本機公告輸出為試算表 CSV，保留過期資料")
     projectParser = commands.add_parser("project", help="客製化網站與 App；不讀寫或清理公告")
     projectParser.add_argument("--root", type=Path, default=projectPath, help="專案根目錄")
     projectActions = projectParser.add_subparsers(dest="action", required=True)
@@ -458,7 +470,8 @@ def buildParser():
     projectSet = projectActions.add_parser("set")
     for option, key in (("app-name", "appName"), ("title", "pageTitle"), ("subtitle", "subtitle"),
                         ("footer", "footer"), ("sync-url", "syncUrl"),
-                        ("website-sync-url", "websiteSyncUrl"), ("app-id", "appIdentifier")):
+                        ("website-sync-url", "websiteSyncUrl"), ("app-id", "appIdentifier"),
+                        ("sheet-id", "sheetId")):
         projectSet.add_argument(f"--{option}", dest=key)
     initParser = commands.add_parser("init", help="備份後清空所有設定")
     initParser.add_argument("--yes", action="store_true", help="確認初始化")
@@ -502,7 +515,7 @@ def main(argv=None):
                 except CancelInput:
                     print("已取消客製化；所有檔案均未變更")
                 return 0
-            settings = loadProject(root)
+            settings = loadProject(root, getattr(args, "sheetId", None))
             if args.action == "show":
                 print(json.dumps(settings, ensure_ascii=False, indent=2))
                 return 0
@@ -524,6 +537,9 @@ def main(argv=None):
             initialize(path)
             return 0
         config = loadConfig(path)
+        if args.command == "export-csv":
+            exportSheet(config, sys.stdout)
+            return 0
         applyCleanup(path, config)
         section = args.command
         if section == "cleanup":

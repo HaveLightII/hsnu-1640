@@ -1,4 +1,5 @@
 import contextlib
+import csv
 import importlib.util
 import io
 import json
@@ -47,6 +48,19 @@ class ManagerTests(unittest.TestCase):
         self.assertIn('embed', self.runCommand('calendar', 'show').stdout)
         self.runCommand('calendar', 'clear')
         self.assertEqual(manager.loadConfig(self.path)['calendar']['url'], '')
+
+    def testExportSheetPreservesPastRowsAndQuotedText(self):
+        config = manager.emptyConfig()
+        config['cleanupPolicy'] = 'throughToday'
+        config['homework'] = [dict(date='2000-01-01', item='作文, "第一段"\n第二段', link='')]
+        manager.saveConfig(self.path, config)
+        before = self.path.read_bytes()
+        result = self.runCommand('export-csv')
+        homework, calendar = csv.DictReader(io.StringIO(result.stdout))
+        self.assertEqual(homework['日期'], '2000-01-01')
+        self.assertEqual(homework['內容'], config['homework'][0]['item'])
+        self.assertEqual(calendar['類別'], '行事曆')
+        self.assertEqual(self.path.read_bytes(), before)
 
     def testInvalidEditIsAtomic(self):
         self.runCommand('matters', 'add', '--date', '2026-12-01', '--item', '原內容')

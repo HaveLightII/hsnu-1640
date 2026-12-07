@@ -21,7 +21,7 @@ class ProjectTests(unittest.TestCase):
         self.tempDir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tempDir.cleanup)
         self.root = Path(self.tempDir.name)
-        for name in ('project.json', 'index.html', 'config.json', 'src-tauri/index.html',
+        for name in ('project.json', 'index.html', 'config.json', 'src-tauri/index.html', 'src-tauri/sheet.js',
                      'src-tauri/tauri.conf.json', 'src-tauri/capabilities/default.json', 'src-tauri/gen/android/app/build.gradle.kts',
                      'src-tauri/gen/android/app/src/main/res/values/strings.xml',
                      'src-tauri/gen/android/app/src/main/java/io/github/havelightii/hsnu1640/MainActivity.kt'):
@@ -44,20 +44,22 @@ class ProjectTests(unittest.TestCase):
         title = '新班級 <script>alert("x")</script> & 公告'
         self.runCommand('set', '--app-name', 'Example & 班級 100%', '--title', title,
                         '--subtitle', '測試副標題', '--footer', '聯絡 test@example.com',
-                        '--sync-url', 'https://example.com/classes/123/')
+                        '--sync-url', 'https://example.com/classes/123/', '--sheet-id', 'my_class_test_sheet')
         settings = manager.loadProject(self.root)
         self.assertEqual(settings['websiteSyncUrl'], settings['syncUrl'])
         for name in ('index.html', 'src-tauri/index.html'):
             html = (self.root / name).read_text()
             self.assertIn('https://example.com/classes/123/', html)
+            self.assertIn('const sheetId = "my_class_test_sheet";', html)
             self.assertIn('&lt;script&gt;', html)
             self.assertNotIn(title, html)
             self.assertIn('聯絡 test@example.com', html)
         tauri = json.loads((self.root / 'src-tauri/tauri.conf.json').read_text())
         self.assertEqual(tauri['productName'], 'Example & 班級 100%')
-        self.assertEqual(tauri['build']['frontendDist'], ['index.html'])
+        self.assertEqual(tauri['build']['frontendDist'], ['index.html', 'sheet.js'])
         connect = tauri['app']['security']['csp']['connect-src']
-        self.assertIn('https://example.com', connect)
+        self.assertIn('https://docs.google.com', connect)
+        self.assertIn('https://*.googleusercontent.com', connect)
         self.assertNotIn('raw.githubusercontent.com', connect)
         self.assertIn('&amp;', (self.root / 'src-tauri/gen/android/app/src/main/res/values/strings.xml').read_text())
         self.assertEqual((self.root / 'config.json').read_bytes(), original)
@@ -68,6 +70,14 @@ class ProjectTests(unittest.TestCase):
         before = self.snapshot()
         self.runCommand('apply')
         self.assertEqual(self.snapshot(), before)
+
+    def testSetSheetOnLegacyProject(self):
+        project = self.root / 'project.json'
+        settings = json.loads(project.read_text())
+        del settings['sheetId']
+        project.write_text(json.dumps(settings))
+        self.runCommand('set', '--sheet-id', 'new_sheet_id')
+        self.assertEqual(manager.loadProject(self.root)['sheetId'], 'new_sheet_id')
 
     def testWebsiteLocalOverrideAndIdentifier(self):
         generated = self.root / 'src-tauri/gen/android/app/src/main/java/io/github/havelightii/hsnu1640/generated/Legacy.kt'
@@ -101,7 +111,7 @@ class ProjectTests(unittest.TestCase):
                               ('--sync-url', 'https://example.com:invalid/'),
                               ('--sync-url', 'https://example.com/"/'),
                               ('--website-sync-url', '../'), ('--app-id', 'org.example.class'),
-                              ('--app-id', 'bad-id'), ('--app-name', ''), ('--app-name', 'line\nbreak'),
+                              ('--sheet-id', 'invalid/id'), ('--app-id', 'bad-id'), ('--app-name', ''), ('--app-name', 'line\nbreak'),
                               ('--app-name', 'name "quote"'), ('--app-name', 'name:invalid')]:
             with self.subTest(option=option, value=value):
                 self.runCommand('set', option, value, expected=1)
@@ -154,7 +164,7 @@ class ProjectTests(unittest.TestCase):
         with patch('builtins.input', side_effect=['新名稱', 'back']), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(manager.main(['project', '--root', str(self.root), 'wizard']), 0)
         self.assertEqual(before, self.snapshot())
-        with patch('builtins.input', side_effect=['新名稱', '新標題', '', '', 'https://example.com/data/', './', '']), contextlib.redirect_stdout(io.StringIO()):
+        with patch('builtins.input', side_effect=['新名稱', '新標題', '', '', 'https://example.com/data/', './', '', '']), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(manager.main(['project', '--root', str(self.root), 'wizard']), 0)
         settings = manager.loadProject(self.root)
         self.assertEqual(settings['appName'], '新名稱')

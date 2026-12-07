@@ -1,16 +1,28 @@
 # 班級公告網站模板與管理資源
 
-本專案提供可自行架設的班級公告網站模板，以及維護小考、作業、事項、常用連結與行事曆的管理工具。適合希望建立班級公告網站，並透過命令列或互動選單管理內容的使用者。  
+師大附中 1640 班的網站與 Android App 共用一份公告試算表。日常更新請編輯第一張工作表「公告」，等 Google 儲存後重新整理頁面。[開啟班級公告試算表](https://docs.google.com/spreadsheets/d/1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7e-g/edit)
 
-目前 `main` 分支用於師大附中 1640 班的公告，內含該班的設定與網站識別。其他使用者可 clone 專案、初始化資料，再修改班級名稱與聯絡資訊，建立自己的公告網站。  
+試算表存放在 `shareuser.se7510:公開資料夾/hsnu-1640/`，知道連結的訪客可檢視。有編輯權限的人可直接新增、修改或刪除公告列。網站與 App 透過 Google 的 `/export?format=csv` 匿名讀取第一張工作表。
+
+## 公告試算表
+
+第一列保留欄名 `類別、日期、科目、範圍、內容、名稱、網址、圖片、提示`。每筆資料一列，未使用的欄位留白，日期以純文字輸入，例如 `2026-12-10`。
+
+| 類別 | 填寫欄位 |
+| --- | --- |
+| 小考 | 日期、科目、範圍 |
+| 作業 | 日期、內容，可在「網址」放相關連結 |
+| 事項 | 日期、內容，可在「網址」放相關連結 |
+| 連結 | 名稱、網址，可加圖片與提示。圖片可填 `qr/points.png` 或完整 HTTPS 網址 |
+| 行事曆 | 網址填入 Google 行事曆的嵌入網址，清空可隱藏行事曆 |
 
 ## 功能（Features）
 
 - 依日期顯示小考、作業與事項；作業及事項可附相關連結。  
 - 頁首顯示最近一筆未過期的重要事項。  
 - 提供常用連結、選用 QR 圖片與嵌入式行事曆。  
-- 使用單一 `config.json` 管理內容與自動清理模式。  
-- 支援命令列引數與互動式管理，可新增、修改、列出及刪除資料。  
+- 網站與 App 重新整理時從 Google 試算表取得公告。
+- 本機草稿支援命令列與互動式編輯，可匯出 CSV。
 - 提供三種過期資料處理模式，以及備份後初始化功能。  
 - 提供深色模式，標題列右側可切換，並記住使用者的主題偏好。  
 
@@ -19,7 +31,7 @@
 | 用途 | 技術 |
 | --- | --- |
 | 網頁 | HTML、CSS、原生 JavaScript |
-| 資料儲存 | UTF-8 JSON |
+| 公告來源 | 公開 Google 試算表，透過 UTF-8 CSV 讀取 |
 | 管理工具 | Python 3.9 以上，僅使用標準函式庫 |
 | 前端邏輯測試 | Node.js 18 以上；不影響網站或管理工具執行 |
 | 網站託管 | GitHub Pages 或其他靜態網站服務 |
@@ -28,27 +40,15 @@
 
 準備 Git 與 Python 3.9 以上。管理工具僅使用 Python 標準函式庫，不需要安裝額外 Python 套件。  
 
-### 取得模板並初始化
+### 其他班級使用模板
 
-```bash
-git clone https://github.com/havelightii/hsnu-1640.git my-class-board
-cd my-class-board
-python3 manager.py init --yes
-python3 manager.py project wizard
-python3 manager.py
-```
-
-- 1：將專案複製至自己的 `my-class-board` 資料夾；可自行更改資料夾名稱。  
-- 2：進入專案目錄。  
-- 3：備份並清空複製過來的小考、作業、事項、常用連結與行事曆設定，將自動清理模式設為 `never`。  
-- 4：設定自己的 App 名稱、網站標題、同步網址、聯絡資訊與 App 識別碼。  
-- 5：開啟管理選單，加入自己班級的內容，完成後選擇「儲存並離開」。  
-
-初始化只影響本機這份專案，不會修改來源儲存庫。請在新複製的模板中執行；已有自用資料時，初始化也會清空那些資料。  
+1. 複製本專案，並在自己的 Google 雲端硬碟建立公告試算表。可複製上方試算表後替換內容，保留第一張工作表的欄名。
+2. 將自己的試算表設為「知道連結的任何人」可檢視。複製網址中 `/d/` 到 `/edit` 之間的檔案 ID。
+3. 執行 `python3 manager.py project set --sheet-id 你的試算表ID`，再用下方精靈修改班級名稱、QR 圖片來源及聯絡資訊。
 
 ### 修改班級識別與素材
 
-初始化只處理公告；網站與 App 識別由獨立的 `project.json` 管理，可透過精靈或指令一次套用：  
+`project.json` 保存網站與 App 共用的試算表 ID、班級識別與素材位置，可透過精靈或指令一次套用。
 
 ```bash
 python3 manager.py project show
@@ -59,14 +59,15 @@ python3 manager.py project apply
 
 `show` 查看設定；`wizard` 逐項輸入，Enter 保留、`back` 取消；`set` 更新指定欄位並立即套用；手動編輯 `project.json` 後使用 `apply`。這些子指令不讀寫 `config.json`，也不會執行公告清理；一般互動選單第 10 項也提供同一精靈，但進入一般選單時仍依既有規則套用公告清理。  
 
-`--sync-url` 是含 `config.json` 與 `qr/` 的 HTTPS 目錄網址，須以 `/` 結尾；預設同步更新 App 及網站來源。若網站要繼續讀同目錄公告，另加 `--website-sync-url ./`。精靈修改共同網址後，下一題也可將網站來源改回 `./`。跨網域來源必須允許 CORS；App CSP 的連線來源會同步更新。網址不可包含帳密、權杖查詢參數或 fragment。  
+`--sheet-id` 指定網站與 App 共用的公告試算表。`--sync-url` 指定相對 QR 圖片的 HTTPS 基底目錄，須以 `/` 結尾。網站與 App 預設一起套用，另加 `--website-sync-url ./` 可讓網站讀取同目錄的圖片。
 
 | 欄位 | 同步位置 |
 | --- | --- |
 | `appName` | Tauri productName、視窗名稱、Android launcher 名稱 |
 | `pageTitle`、`subtitle`、`footer` | 網站與 App HTML 的標題、副標題及頁尾 |
-| `syncUrl` | App 公告與相對圖片來源、Tauri 連線 CSP |
-| `websiteSyncUrl` | 網站公告與相對圖片來源；`./` 表示同目錄 |
+| `sheetId` | 網站及 App 的 Google 試算表 ID |
+| `syncUrl` | App 相對 QR 圖片來源 |
+| `websiteSyncUrl` | 網站相對 QR 圖片來源；`./` 表示同目錄 |
 | `appIdentifier` | Tauri identifier、Android applicationId／namespace／MainActivity 套件與路徑 |
 
 App 識別碼使用至少三段的小寫 Java 套件名稱，不可使用保留字。更換識別碼會成為另一個 App；保留 Rust crate 名稱可繼續沿用建置設定。舊套件下的 `generated` 程式碼會備份至 Android `.tauri/customization-backups/`，再遷移到新套件並更新套件名稱，避免殘留程式碼影響重建。設定套用前會先檢查全部目標，寫入失敗時嘗試復原；不會重設公告或重新初始化 Android 專案。請將設定與產生的檔案一起提交。App 變更需重建 APK；網站變更需重新部署靜態檔案。  
@@ -77,7 +78,7 @@ App 識別碼使用至少三段的小寫 Java 套件名稱，不可使用保留�
 | --- | --- |
 | `icon.jpg` | 更換 App 圖示來源，再用 Tauri CLI 產生原生圖示 |
 | `qr/` | 更換或移除不屬於自己班級的 QR 圖片 |
-| 管理工具的「常用連結」與「行事曆」 | 填入自己的網址、圖片路徑與行事曆嵌入網址 |
+| 試算表的「連結」與「行事曆」列 | 填入自己的網址、圖片路徑與行事曆嵌入網址 |
 
 需要調整外觀時，可編輯兩份 HTML 中的 CSS；保留 `project-settings` 標記及標題、頁尾結構，供管理工具套用客製化。  
 
@@ -98,7 +99,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 | 檔案或資料夾 | 用途 |
 | --- | --- |
 | `index.html` | 公告頁面、樣式及資料載入邏輯 |
-| `config.json` | 公告內容、常用連結、行事曆及清理設定 |
+| `src-tauri/sheet.js` | 網站及 App 共用的試算表讀取程式 |
+| `config.json` | 搬移時的本機草稿，供管理工具離線編輯及匯出 |
 | `manager.py` | 命令列與互動式管理工具 |
 | `qr/` | 常用連結使用的 QR 圖片 |
 | `tests/` | Python 與前端邏輯測試 |
@@ -116,7 +118,9 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 儲存日期使用 `yyyy-mm-dd`。網址須為完整 HTTP／HTTPS 網址；選用欄位無內容時儲存為空字串。  
 
-## 使用方式（Usage / Examples）
+## 離線管理本機草稿
+
+以下公告管理指令作用於本機 JSON。若要把草稿帶到試算表，執行 `python3 manager.py export-csv > board.csv`，再將所需的列匯入或貼到「公告」工作表。匯出會保留過期列。試算表上的編輯獨立於本機草稿，整表替換前請核對線上的最新內容。
 
 ### 互動模式
 
@@ -224,7 +228,7 @@ python3 manager.py cleanup set throughToday
 
 以上三個 `set` 指令是互斥選項，選一個即可。新的模式儲存後在**下次啟動**生效。互動模式透過主選單第 9 項選擇，仍需選「儲存並離開」。  
 
-每次正常啟動，包括列出資料、查看清理模式或變更模式，都會先按磁碟上既有模式清理小考、作業、事項，再依日期排序；有任何變動即立即存檔。`--help`、引數解析錯誤及 `init` 不會先執行自動清理。執行「改成不自動刪除」的指令時，這一次仍會先按舊模式清理；若要保留現有資料，請先在程式外備份 `config.json`，或在啟動前直接把檔案中的模式改成 `never`。  
+每次正常啟動，包括列出資料、查看清理模式或變更模式，都會先按磁碟上既有模式清理小考、作業、事項，再依日期排序；有任何變動即立即存檔。`export-csv`、`--help`、引數解析錯誤及 `init` 不會先執行自動清理。執行「改成不自動刪除」的指令時，這一次仍會先按舊模式清理；若要保留現有資料，請先在程式外備份 `config.json`，或在啟動前直接把檔案中的模式改成 `never`。
 
 「今天」採執行電腦的本機日期；Termux、Ubuntu 或 WSL2 請確認時區設定符合預期。自動清理只在管理程式啟動時執行，靜態網頁不會修改設定檔。常用連結及行事曆不會被清理；自動清理不另行建立備份。  
 
@@ -281,7 +285,7 @@ node tests/test_theme.cjs
 
 ## Android App
 
-`src-tauri/` 提供 Tauri 2 Android App，前端僅內建 `src-tauri/index.html`，`frontendDist` 使用 `["index.html"]`。預設公告設定與相對 `qr/` 圖片讀取 `https://raw.githubusercontent.com/havelightii/hsnu-1640/main/`，可用 `manager.py project` 客製化；本機 `config.json` 與 `project.json` 不會打包進 App。一般公告更新推送到來源 main 後，可在 App 重新整理，仍可能受遠端快取傳播時間影響。  
+`src-tauri/` 提供 Tauri 2 Android App，前端內建 `index.html` 與 `sheet.js`。公告從共用試算表載入，相對 QR 圖片預設從 GitHub 的 `qr/` 目錄載入。來源設定可透過 `manager.py project` 修改。
 
 App 會在開啟、回到前景、網路恢復及按下重新整理時更新；請求逾時為 15 秒，失敗時清除畫面上的前次公告，不持久儲存公告。外部連結交由 Opener 開啟，行事曆另提供瀏覽器入口。網站與 App 各自維護 HTML，介面修改後需要重建 APK。App 與 Android launcher 圖示由根目錄 `icon.jpg` 產生，保留原圖比例並補齊為正方形；Android launcher 使用高解析度 WebP，Tauri 內嵌視窗圖示縮至 64×64，避免多帶一份大型 RGBA 點陣資料。重新產生 PNG 圖示後，可安裝 libwebp 並執行 `sh scripts/optimize-android-icons.sh`，同時完成品質 85 的 WebP 轉換與視窗圖示縮小。  
 
@@ -327,7 +331,7 @@ adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-u
 
 ## 發佈自己的網站（Deployment）
 
-此專案不需要建置程序，可由靜態網站服務提供 `index.html`、`config.json` 與 `qr/`。請將客製化結果放在自己的儲存庫，並依所選服務設定網站發佈來源。  
+此專案不需要建置程序，可由靜態網站服務提供 `index.html`、`src-tauri/sheet.js` 與 `qr/`。請將客製化結果放在自己的儲存庫，並依所選服務設定網站發佈來源。
 
 ### 設定自己的遠端儲存庫
 
@@ -336,7 +340,7 @@ clone 後的 `origin` 仍指向來源專案。請先在自己的 GitHub 帳號�
 ```bash
 git remote set-url origin https://github.com/YOUR_ACCOUNT/YOUR_REPOSITORY.git
 git remote -v
-git add index.html config.json qr/
+git add index.html src-tauri/sheet.js qr/ project.json src-tauri/index.html
 git commit -m "設定班級公告網站"
 git push -u origin HEAD
 ```
@@ -351,21 +355,7 @@ git push -u origin HEAD
 
 ### 日常內容更新
 
-透過 `manager.py` 儲存內容後，在自己的專案目錄執行：  
-
-```bash
-git diff -- config.json
-git add config.json
-git commit -m "更新班級公告"
-git push
-```
-
-- 1：檢查設定差異。  
-- 2：加入設定檔。  
-- 3：建立提交。  
-- 4：推送至自己的儲存庫；確認發佈完成後，再重新整理網站。  
-
-若更換 QR 圖片或修改頁面，也需提交對應檔案。管理程式只修改本機檔案，不會自行提交 Git 或推送遠端。  
+在公告試算表編輯後，重新整理網站或按 App 的「重新整理」即可取得更新。更換相對 QR 圖片時，將圖片發布到該平台設定的圖片目錄。若更換整份試算表，請套用新的 `sheetId`、部署網站並重建 App。
 
 ## 常見問題（FAQ）
 
@@ -378,7 +368,7 @@ QR 圖片保留原色，Google 行事曆等外部嵌入內容不受本站主題�
 
 ### 為什麼 clone 後仍看到師大附中 1640 班的內容？
 
-來源專案的 `main` 分支正在用於該班公告。請在自己的 clone 中初始化公告，再執行 `python3 manager.py project wizard`，同步修改網站與 App 的文字、來源及識別碼，並更換 QR 圖片與連結。初始化公告不會重設 `project.json`。  
+來源專案的 `main` 分支正在用於該班公告。請先複製公開試算表、填入自己的公告，再執行 `python3 manager.py project wizard`，同步修改網站與 App 的文字、來源及識別碼，並更換 QR 圖片與連結。初始化公告不會重設 `project.json`。
 
 
 ### 如何查看完整指令或指定其他設定檔？
@@ -397,11 +387,11 @@ python3 manager.py --config ./test-config.json cleanup show
 
 ### 為什麼網站顯示讀取設定失敗？
 
-確認使用 HTTP／HTTPS 開啟網頁、`config.json` 位於 `index.html` 同一目錄，且 JSON 格式及必要欄位完整。  
+以無痕視窗開啟試算表確認可檢視，並檢查第一張工作表的欄名、類別與日期。部署網站時也須提供 `src-tauri/sheet.js`。
 
 ### 為什麼已修改公告，網站卻沒有更新？
 
-確認已儲存設定、提交並推送至網站的發佈來源，且發佈流程完成，再重新整理頁面。  
+確認改到 `project.json` 的 `sheetId` 所指向的試算表第一張工作表，待 Google 儲存後重新整理。
 
 ### 為什麼選擇不儲存離開，資料仍然減少？
 
