@@ -7,7 +7,8 @@ const oldLabels = defaults.split('\n').filter(line => !line.startsWith('subscrip
 function remote(url) {
   const id = url.pathname.split('/')[3];
   if (id === 'private') return {ok:false, status:403};
-  return ok(url.pathname.endsWith('/export') ? fixture.replace('班會', id) : oldLabels);
+  const labels = id === other ? oldLabels + 'subscriptions.home,其他站台\n' : oldLabels;
+  return ok(url.pathname.endsWith('/export') ? fixture.replace('班會', id) : labels);
 }
 async function add(page, source, name = '') {
   page.ids.subscriptionSource.value = source;
@@ -49,6 +50,8 @@ async function exercise(app) {
   assert.deepEqual(options(ids.defaultBoard), [home, other]);
   assert.equal(ids.currentBoard.value, other);
   assert.equal(ids.defaultBoard.value, home);
+  assert.equal(ids.currentBoard.childNodes[0].textContent, 'hsnu-1640');
+  assert.equal(ids.defaultBoard.childNodes[0].textContent, 'hsnu-1640');
   assert.match(ids.matterList.textContent, new RegExp(other));
   assert.equal(ids.currentBoard.childNodes[1].textContent, '乙班');
   assert.equal(ids.quickLinks.childNodes[0].childNodes[0].src, undefined);
@@ -111,6 +114,10 @@ async function exercise(app) {
   assert.equal(empty.ids.currentBoard.value, home);
   assert.equal(empty.ids.defaultBoard.value, home);
   assert.equal(empty.ids.noSubscriptions.hidden, true);
+  assert.equal(empty.ids.currentBoard.childNodes[0].textContent, 'hsnu-1640');
+  empty.ids.unsubscribeButton.events.click();
+  await add(empty, home, '我的班級');
+  assert.equal(empty.ids.defaultBoard.childNodes[0].textContent, '我的班級');
 }
 (async () => {
   await exercise(false);

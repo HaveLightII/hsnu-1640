@@ -50,7 +50,9 @@ async function startBoards(isApp) {
   }
 
   function nameOf(board) {
-    return board.name || (board.id === sheetId ? t("subscriptions.home") : board.id);
+    if (board.id !== sheetId) return board.name || board.id;
+    const labels = board.data?.labels || board.labels || defaults;
+    return board.name || labels["subscriptions.home"];
   }
 
   function drawChoices() {
@@ -155,6 +157,7 @@ async function startBoards(isApp) {
       entry.controller = null;
       if (boards.get(entry.id) === entry) {
         if (entry.id === currentId) showCurrent();
+        else if (entry.id === sheetId) drawChoices();
         if (entry.reconnect) {
           entry.reconnect = false;
           void refresh(entry);
@@ -246,7 +249,8 @@ async function startBoards(isApp) {
       const result = await fetchBoardSnapshot(id, defaults, {signal: controller.signal});
       if (boards.has(id)) return feedback("subscriptions.duplicate");
       const {labels, legacy} = result.data;
-      const entry = {id, name: name || (!legacy && (labels.subtitle || labels.pageTitle)) || (id === sheetId ? "" : id)};
+      const suggestedName = !legacy && (labels.subtitle || labels.pageTitle);
+      const entry = {id, name: name || (id === sheetId ? "" : suggestedName || id)};
       boards.set(id, entry);
       if (!defaultId) defaultId = id;
       currentId = id;

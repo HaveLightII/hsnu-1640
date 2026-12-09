@@ -57,7 +57,7 @@ subscriptions.add,新增訂閱
 subscriptions.source,Google 試算表網址或 ID
 subscriptions.name,顯示名稱（選填）
 subscriptions.submit,訂閱並顯示
-subscriptions.home,本站佈告欄
+subscriptions.home,hsnu-1640
 subscriptions.restore,填入本站試算表
 subscriptions.help,如何訂閱公開佈告欄？
 subscriptions.helpShare,請擁有者在 Google 試算表點選「共用」，將「一般存取權」設為「知道連結的使用者」，權限選「檢視者」，再複製連結。
