@@ -1,0 +1,73 @@
+鍵,文字
+pageTitle,小考日程表
+subtitle,HSNU 1640 小考日程表
+footer,所有內容仍以學校公告為準；日程如有不齊全請私訊我或聯絡 310394@gs.hs.ntnu.edu.tw ；本網頁前端有使用AI工具的協助。
+themeToggle,深色模式
+switchToLight,切換為淺色模式
+switchToDark,切換為深色模式
+examsHeading,近期小考
+homeworkHeading,近期作業
+mattersHeading,近期事項
+linksHeading,常用連結
+calendarHeading,行事曆
+loading,讀取中…
+emptyExams,目前沒有小考資料
+emptyHomework,目前沒有近期作業
+emptyMatters,目前沒有近期事項
+emptyLinks,目前沒有常用連結
+emptyCalendar,尚未設定行事曆
+nextExam,最近
+noticeHeading,近期重要事項
+relatedLink,相關連結
+qrAlt,{label} QR code
+calendarTitle,班級行事曆
+openCalendar,在瀏覽器開啟行事曆
+weekday0,週日
+weekday1,週一
+weekday2,週二
+weekday3,週三
+weekday4,週四
+weekday5,週五
+weekday6,週六
+refresh,重新整理
+syncing,正在取得遠端公告…
+syncingCached,正在更新，目前顯示 {time} 的資料。
+syncTime,本次取得時間：{time}
+syncUnsaved,本次取得時間：{time}。裝置無法儲存這次的資料。
+syncFailed,更新失敗：{error}。目前未顯示公告。
+syncCached,更新失敗：{error}。顯示 {time} 的資料。
+timeout,連線逾時（15 秒）
+loadError,讀取公告試算表失敗：{error}
+retryHint,無法取得遠端資料，請確認網路後按「{refresh}」。
+openerMissing,外部連結功能未初始化，請檢查 Opener 設定。
+openerError,無法開啟外部連結，請確認有可處理此網址的應用程式。
+csvQuotes,試算表 CSV 引號不完整
+boardColumn,試算表缺少或重複「{column}」欄
+boardType,試算表第 {row} 列的類別無效
+boardDate,試算表第 {row} 列的日期須為 yyyy-mm-dd
+textColumns,介面文字分頁需要「鍵」和「文字」兩欄
+textKey,介面文字第 {row} 列的鍵空白或重複
+missingText,介面文字分頁缺少「{key}」
+subscriptions.open,訂閱選項
+subscriptions.current,目前顯示
+subscriptions.default,預設顯示
+subscriptions.defaultHelp,下次開啟時會顯示預設佈告欄。
+subscriptions.remove,取消訂閱目前佈告欄
+subscriptions.add,新增訂閱
+subscriptions.source,Google 試算表網址或 ID
+subscriptions.name,顯示名稱（選填）
+subscriptions.submit,訂閱並顯示
+subscriptions.home,本站佈告欄
+subscriptions.restore,填入本站試算表
+subscriptions.help,如何訂閱公開佈告欄？
+subscriptions.helpShare,請擁有者在 Google 試算表點選「共用」，將「一般存取權」設為「知道連結的使用者」，權限選「檢視者」，再複製連結。
+subscriptions.helpId,可直接貼上共用連結，或只貼網址中 /d/ 和 /edit 之間的試算表 ID。網址末尾的 gid 只代表工作表分頁。
+subscriptions.helpFormat,請使用佈告欄格式的試算表，第一個分頁需有類別、日期、科目、範圍、內容、名稱、網址、圖片、提示這九個欄名。
+subscriptions.none,尚未訂閱佈告欄。請開啟「訂閱選項」新增試算表。
+subscriptions.invalid,請貼上 Google 試算表的共用網址或試算表 ID。
+subscriptions.duplicate,這份試算表已在訂閱清單中。
+subscriptions.checking,正在確認佈告欄…
+subscriptions.failed,無法訂閱。請確認共用權限與公告欄位。{error}
+subscriptions.added,已訂閱「{name}」。
+subscriptions.removed,已取消訂閱「{name}」。
+subscriptions.unsaved,裝置無法儲存訂閱設定，本次變更僅在這次瀏覽有效。

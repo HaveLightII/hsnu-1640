@@ -1,6 +1,7 @@
 """班級公告統一管理工具，僅使用 Python 標準函式庫。"""
 import argparse
 import csv
+import io
 from html import escape
 import json
 import os
@@ -227,13 +228,6 @@ def saveProject(root, settings):
     for name, baseKey in (("index.html", "websiteSyncUrl"), ("src-tauri/index.html", "syncUrl")):
         path = root / name
         text = path.read_text(encoding="utf-8")
-        for pattern, replacement in (
-            (r"<title>.*?</title>", f"<title>{escape(settings['pageTitle'])}</title>"),
-            (r"<h1>.*?</h1>", f"<h1>{escape(settings['pageTitle'])}</h1>"),
-            (r'<p class="subtitle">.*?</p>', f'<p class="subtitle">{escape(settings["subtitle"])}</p>'),
-            (r"<footer>.*?</footer>", f"<footer>{escape(settings['footer'])}</footer>"),
-        ):
-            text = replaceProjectText(text, pattern, replacement)
         baseJson = json.dumps(settings[baseKey], ensure_ascii=True).replace("<", "\\u003c")
         block = ("// project-settings:start\n"
                  f"  const resourceBase = new URL({baseJson}, window.location.href).href;\n"
@@ -241,6 +235,17 @@ def saveProject(root, settings):
                  "  // project-settings:end")
         text = replaceProjectText(text, r"// project-settings:start.*?// project-settings:end", block)
         changes[path] = text.encode("utf-8")
+    textPath = root / "src-tauri/interface-text.csv"
+    with textPath.open(encoding="utf-8", newline="") as source:
+        rows = list(csv.reader(source))
+    for key in ("pageTitle", "subtitle", "footer"):
+        matches = [row for row in rows if len(row) == 2 and row[0] == key]
+        if len(matches) != 1:
+            raise ValueError(f"介面文字範本缺少或重複「{key}」")
+        matches[0][1] = settings[key]
+    output = io.StringIO(newline="")
+    csv.writer(output, lineterminator="\n").writerows(rows)
+    changes[textPath] = output.getvalue().encode("utf-8")
     tauri["productName"] = settings["appName"]
     tauri["identifier"] = settings["appIdentifier"]
     tauri["app"]["windows"][0]["title"] = settings["appName"]

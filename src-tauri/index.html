@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>小考日程表</title>
+<title data-text="pageTitle"></title>
 <script id="theme-init">
   window.classBoardTheme = (() => {
     const storageKey = "classBoardTheme";
@@ -19,9 +19,9 @@
       document.documentElement.dataset.theme = theme;
       const button = document.getElementById("themeToggle");
       if (button) {
-        button.hidden = false;
+        button.hidden = !button.textContent.trim();
         button.setAttribute("aria-pressed", String(theme === "dark"));
-        button.title = theme === "dark" ? "切換為淺色模式" : "切換為深色模式";
+        button.title = typeof t === "function" ? t(theme === "dark" ? "switchToLight" : "switchToDark") : "";
       }
     }
 
@@ -369,57 +369,95 @@
   #refreshButton:disabled { opacity: 0.6; cursor: wait; }
   .calendar-external { display: inline-block; margin: 12px; color: var(--ink); }
 </style>
+<link rel="stylesheet" href="subscriptions.css">
 </head>
 <body>
 <div id="noticeBar"></div>
 <main>
   <header class="title-row">
-    <h1>小考日程表</h1>
-    <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
-        <path d="M20.5 14.4A8.6 8.6 0 0 1 9.6 3.5a8.6 8.6 0 1 0 10.9 10.9Z" />
-      </svg>
-      <span>深色模式</span>
-    </button>
+    <h1 data-text="pageTitle"></h1>
+    <div class="title-actions">
+      <button id="subscriptionsButton" class="theme-toggle" type="button" aria-expanded="false" aria-controls="subscriptionPanel" data-text="subscriptions.open" disabled></button>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
+          <path d="M20.5 14.4A8.6 8.6 0 0 1 9.6 3.5a8.6 8.6 0 1 0 10.9 10.9Z" />
+        </svg>
+        <span data-text="themeToggle"></span>
+      </button>
+    </div>
   </header>
-  <p class="subtitle">HSNU 1640 小考日程表</p>
-  <div class="sync-row">
-    <p id="syncStatus" role="status" aria-live="polite">準備取得遠端公告…</p>
-    <button id="refreshButton" class="theme-toggle" type="button">重新整理</button>
+  <div id="subscriptionPanel" hidden>
+    <div id="subscriptionChoices">
+      <div class="subscription-fields">
+        <label><span data-text="subscriptions.current"></span><select id="currentBoard"></select></label>
+        <label><span data-text="subscriptions.default"></span><select id="defaultBoard" aria-describedby="defaultBoardHelp"></select></label>
+      </div>
+      <p id="defaultBoardHelp" class="hint" data-text="subscriptions.defaultHelp"></p>
+      <button id="unsubscribeButton" class="theme-toggle" type="button" data-text="subscriptions.remove"></button>
+    </div>
+    <form id="subscriptionForm">
+      <fieldset>
+        <legend data-text="subscriptions.add"></legend>
+        <div class="subscription-fields">
+          <label><span data-text="subscriptions.source"></span><input id="subscriptionSource" required spellcheck="false" autocapitalize="none" dir="ltr"></label>
+          <label><span data-text="subscriptions.name"></span><input id="subscriptionName" maxlength="100"></label>
+        </div>
+        <div class="form-actions">
+          <button id="subscribeButton" class="theme-toggle" type="submit" data-text="subscriptions.submit"></button>
+          <button id="restoreBoard" class="theme-toggle" type="button" data-text="subscriptions.restore" hidden></button>
+        </div>
+      </fieldset>
+    </form>
+    <details open>
+      <summary data-text="subscriptions.help"></summary>
+      <ol>
+        <li data-text="subscriptions.helpShare"></li>
+        <li><span data-text="subscriptions.helpId"></span><code id="sheetIdExample"></code></li>
+        <li data-text="subscriptions.helpFormat"></li>
+      </ol>
+    </details>
+    <p id="subscriptionMessage" role="status" aria-live="polite"></p>
+  </div>
+  <p class="subtitle" data-text="subtitle"></p>
+  <div class="sync-row" id="syncRow">
+    <p id="syncStatus" role="status" aria-live="polite"></p>
+    <button id="refreshButton" class="theme-toggle" type="button" data-text="refresh" disabled></button>
   </div>
 
-  <section>
-    <h2>近期小考</h2>
+  <p id="noSubscriptions" data-text="subscriptions.none" hidden></p>
+
+  <section class="board-section">
+    <h2 data-text="examsHeading"></h2>
     <ul id="examList">
-      <li class="status-msg">讀取中…</li>
+      <li class="status-msg" data-text="loading"><progress></progress></li>
     </ul>
   </section>
 
-  <section>
-    <h2>近期作業</h2>
+  <section class="board-section">
+    <h2 data-text="homeworkHeading"></h2>
     <ul id="homeworkList" class="matter-list">
-      <li class="status-msg">讀取中…</li>
+      <li class="status-msg" data-text="loading"><progress></progress></li>
     </ul>
   </section>
 
-  <section>
-    <h2>近期事項</h2>
+  <section class="board-section">
+    <h2 data-text="mattersHeading"></h2>
     <ul id="matterList" class="matter-list">
-      <li class="status-msg">讀取中…</li>
+      <li class="status-msg" data-text="loading"><progress></progress></li>
     </ul>
   </section>
 
-  <section>
-    <h2>常用連結</h2>
+  <section class="board-section">
+    <h2 data-text="linksHeading"></h2>
     <div class="quick-links" id="quickLinks"></div>
   </section>
 
-  <section>
-    <h2>行事曆</h2>
+  <section class="board-section">
+    <h2 data-text="calendarHeading"></h2>
     <div class="calendar-wrap" id="calendarWrap"></div>
   </section>
 
-  <footer>所有內容仍以學校公告為準；日程如有不齊全請私訊我或聯絡 310394@gs.hs.ntnu.edu.tw ；本網頁前端有使用AI工具的協助。</footer>
+  <footer data-text="footer"></footer>
 </main>
 
 <script id="theme-controls">
@@ -428,259 +466,14 @@
 </script>
 
 <script src="sheet.js"></script>
+<script src="board.js"></script>
+<script src="subscriptions.js"></script>
 <script>
   // project-settings:start
   const resourceBase = new URL("https://raw.githubusercontent.com/havelightii/hsnu-1640/main/", window.location.href).href;
   const sheetId = "1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7e-g";
   // project-settings:end
-  let isLoading = false;
-  let assetVersion = "";
-  const weekdayNames = ["日", "一", "二", "三", "四", "五", "六"];
 
-  function todayString() {
-    const now = new Date();
-    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-    return localDate.toISOString().slice(0, 10);
-  }
-
-  function escapeHtml(value) {
-    const span = document.createElement("span");
-    span.textContent = value || "";
-    return span.innerHTML;
-  }
-
-  function renderExams(rows) {
-    const list = document.getElementById("examList");
-    list.innerHTML = "";
-
-    const todayStr = todayString();
-
-    const valid = rows
-      .filter(r => r.date)
-      .sort((a, b) => a.date.localeCompare(b.date));
-
-    if (valid.length === 0) {
-      list.innerHTML = '<li class="status-msg">目前沒有小考資料</li>';
-      return;
-    }
-
-    let nextMarked = false;
-
-    valid.forEach(row => {
-      const li = document.createElement("li");
-      const isPast = row.date < todayStr;
-      const isNext = !isPast && !nextMarked;
-      if (isNext) nextMarked = true;
-
-      li.className = isPast ? "past" : (isNext ? "next" : "");
-
-      const d = new Date(row.date + "T00:00:00");
-      const weekday = isNaN(d) ? "" : weekdayNames[d.getDay()];
-
-      li.innerHTML = `
-        <div class="exam-date">${row.date}<span class="exam-weekday">週${weekday}</span></div>
-        <div class="exam-subject">${escapeHtml(row.subject)}${isNext ? '<span class="tag">最近</span>' : ""}</div>
-        <div class="exam-range">${escapeHtml(row.range)}</div>
-      `;
-      list.appendChild(li);
-    });
-  }
-
-  function renderNotice(rows) {
-    const bar = document.getElementById("noticeBar");
-    const todayStr = todayString();
-
-    const upcoming = rows
-      .filter(r => r.date && r.date >= todayStr)
-      .sort((a, b) => a.date.localeCompare(b.date));
-
-    if (upcoming.length === 0) {
-      bar.style.display = "none";
-      return;
-    }
-
-    bar.replaceChildren();
-    const label = document.createElement("span");
-    label.className = "notice-label";
-    label.textContent = "近期重要事項";
-    bar.appendChild(label);
-    const first = upcoming[0];
-    const item = document.createElement("span");
-    item.className = "notice-item";
-    item.textContent = `${first.date} ${first.item || first.range || ""}`;
-    bar.appendChild(item);
-    bar.style.display = "block";
-  }
-
-  function renderMatters(rows, listId = "matterList", label = "事項") {
-    const list = document.getElementById(listId);
-    list.replaceChildren();
-
-    const upcoming = rows
-      .filter(row => row.date && row.date >= todayString())
-      .sort((a, b) => a.date.localeCompare(b.date));
-
-    if (upcoming.length === 0) {
-      const li = document.createElement("li");
-      li.className = "status-msg";
-      li.textContent = `目前沒有近期${label}`;
-      list.appendChild(li);
-      return;
-    }
-
-    upcoming.forEach(row => {
-      const li = document.createElement("li");
-      const dateCell = document.createElement("div");
-      dateCell.className = "exam-date";
-      const date = new Date(`${row.date}T00:00:00`);
-      const weekday = isNaN(date) ? "" : weekdayNames[date.getDay()];
-      dateCell.append(document.createTextNode(row.date));
-      if (weekday) {
-        const weekdayCell = document.createElement("span");
-        weekdayCell.className = "exam-weekday";
-        weekdayCell.textContent = `週${weekday}`;
-        dateCell.appendChild(weekdayCell);
-      }
-
-      const itemCell = document.createElement("div");
-      itemCell.className = "matter-item";
-      itemCell.textContent = row.item || row.range || "";
-
-      const linkCell = document.createElement("div");
-      linkCell.className = "matter-link";
-      const linkText = row.link || "";
-      if (linkText) {
-        try {
-          const url = new URL(linkText);
-          if (url.protocol === "https:" || url.protocol === "http:") {
-            const anchor = document.createElement("a");
-            anchor.href = url.href;
-            anchor.target = "_blank";
-            anchor.rel = "noopener";
-            anchor.textContent = "相關連結";
-            linkCell.appendChild(anchor);
-          }
-        } catch (_) {}
-      }
-      if (!linkCell.childNodes.length) linkCell.textContent = "";
-
-      li.append(dateCell, itemCell, linkCell);
-      list.appendChild(li);
-    });
-  }
-
-  function safeUrl(value) {
-    try {
-      const url = new URL(value);
-      return ["http:", "https:"].includes(url.protocol) ? url.href : "";
-    } catch (_) { return ""; }
-  }
-
-  function renderLinks(rows) {
-    const container = document.getElementById("quickLinks");
-    container.replaceChildren();
-    rows.forEach(row => {
-      const url = safeUrl(row.url);
-      if (!url) return;
-      const anchor = document.createElement("a");
-      anchor.className = "quick-link";
-      anchor.href = url;
-      anchor.target = "_blank";
-      anchor.rel = "noopener noreferrer";
-      if (row.image && (/^qr\/[a-zA-Z0-9_.-]+$/.test(row.image) || safeUrl(row.image))) {
-        const image = document.createElement("img");
-        const imageUrl = new URL(row.image, resourceBase);
-        if (imageUrl.origin === new URL(resourceBase).origin) {
-          imageUrl.searchParams.set("v", assetVersion);
-        }
-        image.src = imageUrl.href;
-        image.alt = `${row.label} QR code`;
-        anchor.appendChild(image);
-      }
-      const text = document.createElement("span");
-      text.className = "quick-link-text";
-      for (const [field, className] of [["label", "quick-link-label"], ["hint", "quick-link-hint"]]) {
-        const span = document.createElement("span");
-        span.className = className;
-        span.textContent = row[field] || "";
-        text.appendChild(span);
-      }
-      anchor.appendChild(text);
-      container.appendChild(anchor);
-    });
-    if (!container.childNodes.length) container.textContent = "目前沒有常用連結";
-  }
-
-  function renderCalendar(calendar) {
-    const container = document.getElementById("calendarWrap");
-    container.replaceChildren();
-    const url = safeUrl(calendar.url);
-    if (!url) {
-      container.textContent = "尚未設定行事曆";
-      return;
-    }
-    const frame = document.createElement("iframe");
-    frame.src = url;
-    frame.title = "班級行事曆";
-    frame.loading = "lazy";
-    container.appendChild(frame);
-    const anchor = document.createElement("a");
-    anchor.className = "calendar-external";
-    anchor.href = url;
-    anchor.textContent = "在瀏覽器開啟行事曆";
-    anchor.target = "_blank";
-    anchor.rel = "noopener noreferrer";
-    container.appendChild(anchor);
-  }
-
-  function showLoadError(message) {
-    document.getElementById("noticeBar").style.display = "none";
-    for (const id of ["examList", "homeworkList", "matterList", "quickLinks", "calendarWrap"]) {
-      const container = document.getElementById(id);
-      container.replaceChildren();
-      const item = document.createElement(id.endsWith("List") ? "li" : "p");
-      item.className = "status-msg";
-      item.textContent = "無法取得遠端資料，請確認網路後按「重新整理」。";
-      container.appendChild(item);
-    }
-    document.getElementById("syncStatus").textContent = `更新失敗：${message}。目前未顯示公告。`;
-  }
-
-  async function loadConfig() {
-    if (isLoading) return;
-    isLoading = true;
-    const button = document.getElementById("refreshButton");
-    const status = document.getElementById("syncStatus");
-    button.disabled = true;
-    status.textContent = "正在取得遠端公告；畫面如有內容，為前次載入資料…";
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-    try {
-      const config = await loadBoardSheet(sheetId, controller.signal);
-      assetVersion = String(Date.now());
-      renderExams(config.exams);
-      renderMatters(config.homework, "homeworkList", "作業");
-      renderMatters(config.matters);
-      renderNotice(config.matters);
-      renderLinks(config.links);
-      renderCalendar(config.calendar);
-      status.textContent = `本次取得時間：${new Date().toLocaleString("zh-TW")}`;
-    } catch (error) {
-      showLoadError(error.name === "AbortError" ? "連線逾時（15 秒）" : error.message);
-    } finally {
-      clearTimeout(timeoutId);
-      button.disabled = false;
-      isLoading = false;
-    }
-  }
-
-  document.getElementById("refreshButton").addEventListener("click", loadConfig);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void loadConfig();
-  });
-  window.addEventListener("online", () => {
-    if (document.visibilityState === "visible") void loadConfig();
-  });
   document.addEventListener("click", event => {
     const anchor = event.target.closest?.("a[href]");
     if (!anchor || !window.__TAURI__) return;
@@ -689,15 +482,15 @@
     event.preventDefault();
     const opener = window.__TAURI__.opener;
     if (!opener) {
-      window.alert("外部連結功能未初始化，請檢查 Opener 設定。");
+      window.alert(t("openerMissing"));
       return;
     }
     opener.openUrl(url.href).catch(error => {
       console.error(error);
-      window.alert("無法開啟外部連結，請確認有可處理此網址的應用程式。");
+      window.alert(t("openerError"));
     });
   });
-  void loadConfig();
+  startBoards(true).catch(error => showBoardError(error.message));
 </script>
 </body>
 </html>

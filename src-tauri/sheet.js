@@ -32,7 +32,7 @@ function parseCsv(text) {
             cell += ch;
         }
     }
-    if (quoted) throw new Error('試算表 CSV 引號不完整');
+    if (quoted) throw new SheetError("csvQuotes");
     if (cell !== '' || row.length > 0) {
         row.push(cell);
         rows.push(row);
@@ -40,13 +40,13 @@ function parseCsv(text) {
     return rows;
 }
 
-function parseBoardSheet(text) {
-    const [header = [], ...rows] = parseCsv(text);
+function parseBoardSheet(csv) {
+    const [header = [], ...rows] = parseCsv(csv);
     const columns = ["類別", "日期", "科目", "範圍", "內容", "名稱", "網址", "圖片", "提示"];
     const index = Object.fromEntries(columns.map(name => [name, header.indexOf(name)]));
     for (const name of columns) {
         if (index[name] < 0 || header.lastIndexOf(name) !== index[name]) {
-            throw new Error(`試算表缺少或重複「${name}」欄`);
+            throw new SheetError("boardColumn", {column: name});
         }
     }
 
@@ -62,11 +62,11 @@ function parseBoardSheet(text) {
             board.links.push({label: get("名稱"), url, image: get("圖片"), hint: get("提示")});
         } else {
             if (!["小考", "作業", "事項"].includes(type)) {
-                throw new Error(`試算表第 ${i + 2} 列的類別無效`);
+                throw new SheetError("boardType", {row: i + 2});
             }
             const date = get("日期");
             if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-                throw new Error(`試算表第 ${i + 2} 列的日期須為 yyyy-mm-dd`);
+                throw new SheetError("boardDate", {row: i + 2});
             }
             if (type === "小考") {
                 board.exams.push({date, subject: get("科目"), range: get("範圍")});
@@ -79,11 +79,73 @@ function parseBoardSheet(text) {
     return board;
 }
 
-async function loadBoardSheet(sheetId, signal) {
-    const url = new URL(`https://docs.google.com/spreadsheets/d/${sheetId}/export`);
-    url.searchParams.set("format", "csv");
-    url.searchParams.set("v", String(Date.now()));
+class SheetError extends Error {
+    constructor(key, values) {
+        super(key);
+        this.values = values;
+    }
+}
+
+function parseInterfaceText([header = [], ...rows]) {
+    const keyIndex = header.indexOf("鍵");
+    const textIndex = header.indexOf("文字");
+    if (keyIndex < 0 || textIndex < 0 ||
+        header.lastIndexOf("鍵") !== keyIndex || header.lastIndexOf("文字") !== textIndex) {
+        throw new SheetError("textColumns");
+    }
+    const labels = Object.create(null);
+    rows.forEach((cells, i) => {
+        if (cells.every(value => !value.trim())) return;
+        const key = (cells[keyIndex] || "").trim();
+        if (!key || key in labels) throw new SheetError("textKey", {row: i + 2});
+        labels[key] = cells[textIndex] || "";
+    });
+    return labels;
+}
+
+async function fetchCsv(url, signal) {
     const response = await fetch(url.href, {cache: "no-store", credentials: "omit", signal});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return parseBoardSheet(await response.text());
+    return response.text();
+}
+
+function readSheetText(csv, defaults, requireText) {
+    const rows = parseCsv(csv);
+    // Google returns the first worksheet when the requested name doesn't exist.
+    if (!requireText && rows[0]?.includes("類別") && !rows[0].includes("鍵")) {
+        parseBoardSheet(csv);
+        return {labels: defaults, legacy: true};
+    }
+    const labels = parseInterfaceText(rows);
+    for (const key of Object.keys(defaults)) {
+        if (key in labels) continue;
+        // Boards and snapshots created before subscriptions have no wording for these controls.
+        if (key.startsWith("subscriptions.")) labels[key] = defaults[key];
+        else throw new SheetError("missingText", {key});
+    }
+    return {labels, legacy: false};
+}
+
+async function fetchBoardSnapshot(sheetId, defaults, {signal, requireText = false, onText} = {}) {
+    const base = `https://docs.google.com/spreadsheets/d/${sheetId}/`;
+    const board = new URL("export?format=csv", base);
+    const labels = new URL("gviz/tq", base);
+    labels.search = new URLSearchParams({tqx: "out:csv", sheet: "介面文字", headers: "1"});
+    const version = String(Date.now());
+    for (const url of [board, labels]) url.searchParams.set("v", version);
+
+    const textRequest = fetchCsv(labels, signal).then(textCsv => {
+        const text = readSheetText(textCsv, defaults, requireText);
+        if (onText) onText(text.labels);
+        return {textCsv, text};
+    });
+    const [boardResponse, textResponse] = await Promise.allSettled([fetchCsv(board, signal), textRequest]);
+    if (textResponse.status === "rejected") throw textResponse.reason;
+    if (boardResponse.status === "rejected") throw boardResponse.reason;
+    const boardCsv = boardResponse.value;
+    const {textCsv, text} = textResponse.value;
+    return {
+        snapshot: {boardCsv, textCsv, savedAt: Date.now()},
+        data: {board: parseBoardSheet(boardCsv), ...text}
+    };
 }

@@ -1,8 +1,8 @@
 # 班級公告網站模板與管理資源
 
-師大附中 1640 班的網站與 Android App 共用一份公告試算表。日常更新請編輯第一張工作表「公告」，等 Google 儲存後重新整理頁面。[開啟班級公告試算表](https://docs.google.com/spreadsheets/d/1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7e-g/edit)
+師大附中 1640 班的網站與 Android App 共用一份公告試算表。公告內容在第一張工作表「公告」，網站與 App 的顯示文字在第二張工作表「介面文字」。編輯儲存格後重新整理即可看到更新。[開啟班級公告試算表](https://docs.google.com/spreadsheets/d/1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7e-g/edit)
 
-試算表存放在 `shareuser.se7510:公開資料夾/hsnu-1640/`，知道連結的訪客可檢視。有編輯權限的人可直接新增、修改或刪除公告列。網站與 App 透過 Google 的 `/export?format=csv` 匿名讀取第一張工作表。
+試算表存放在 `shareuser.se7510:公開資料夾/hsnu-1640/`，知道連結的訪客可檢視。有編輯權限的人可直接新增、修改或刪除公告列。網站與 App 匿名讀取兩張工作表的 CSV。請將「公告」保留在第一個分頁，並保留「介面文字」的分頁名稱。
 
 ## 公告試算表
 
@@ -16,12 +16,26 @@
 | 連結 | 名稱、網址，可加圖片與提示。圖片可填 `qr/points.png` 或完整 HTTPS 網址 |
 | 行事曆 | 網址填入 Google 行事曆的嵌入網址，清空可隱藏行事曆 |
 
+### 介面文字
+
+「介面文字」使用「鍵」與「文字」兩欄。修改「文字」欄可更新頁面標題、副標題、頁尾、區塊名稱、主題按鈕、星期、狀態訊息及圖片替代文字。每個鍵保留一列。若希望隱藏某段文字，可保留鍵並清空對應的文字。含 `{label}`、`{time}` 或 `{error}` 等變數的訊息可調整語序，顯示時會代入對應的名稱、時間或錯誤原因。
+
+舊試算表可新增「介面文字」分頁，將 [介面文字 CSV 範本](src-tauri/interface-text.csv) 匯入這個分頁。尚未新增分頁時會沿用範本文字。首次讀取期間與首次連線失敗時，也會使用本機範本顯示操作提示。
+
+### 訂閱多個佈告欄
+
+點選標題旁的「訂閱選項」，貼上公開 Google 試算表的共用連結或 ID，可選填容易辨識的名稱，再按「訂閱並顯示」。試算表的第一個分頁需符合上方公告欄位格式。「如何訂閱公開佈告欄？」內有分享權限和取得 ID 的說明。[Google 共用設定](https://support.google.com/drive/answer/2494822?hl=zh-Hant) · [試算表 ID 說明](https://developers.google.com/workspace/sheets/api/guides/concepts?hl=zh-tw)
+
+「目前顯示」切換這次查看的佈告欄，「預設顯示」指定下次開啟的佈告欄。訂閱清單和預設選擇儲存在目前的瀏覽器或 App。取消訂閱預設項目後，清單中的第一項會成為預設；清單可以全部清空，之後可按「填入本站試算表」重新訂閱原本的佈告欄。
+
+App 開啟、回到前景、恢復連線或手動重新整理時，會逐份更新所有訂閱的快取。離線時仍可切換已快取的佈告欄。網站則在切換時讀取目前選擇的試算表。其他佈告欄如要顯示 QR 圖片，請在試算表填入完整圖片網址；`qr/` 相對路徑使用本站素材，適用於本站佈告欄。
+
 ## 功能（Features）
 
 - 依日期顯示小考、作業與事項；作業及事項可附相關連結。  
 - 頁首顯示最近一筆未過期的重要事項。  
 - 提供常用連結、選用 QR 圖片與嵌入式行事曆。  
-- 網站與 App 重新整理時從 Google 試算表取得公告。
+- 網站與 App 重新整理時從 Google 試算表取得公告及介面文字。App 離線時可查看上次成功取得的內容與時間。
 - 本機草稿支援命令列與互動式編輯，可匯出 CSV。
 - 提供三種過期資料處理模式，以及備份後初始化功能。  
 - 提供深色模式，標題列右側可切換，並記住使用者的主題偏好。  
@@ -44,7 +58,7 @@
 
 1. 複製本專案，並在自己的 Google 雲端硬碟建立公告試算表。可複製上方試算表後替換內容，保留第一張工作表的欄名。
 2. 將自己的試算表設為「知道連結的任何人」可檢視。複製網址中 `/d/` 到 `/edit` 之間的檔案 ID。
-3. 執行 `python3 manager.py project set --sheet-id 你的試算表ID`，再用下方精靈修改班級名稱、QR 圖片來源及聯絡資訊。
+3. 執行 `python3 manager.py project set --sheet-id 你的試算表ID`，再用下方精靈修改 App 名稱及 QR 圖片來源，並在「介面文字」分頁修改頁面標題與聯絡資訊。
 
 ### 修改班級識別與素材
 
@@ -64,7 +78,7 @@ python3 manager.py project apply
 | 欄位 | 同步位置 |
 | --- | --- |
 | `appName` | Tauri productName、視窗名稱、Android launcher 名稱 |
-| `pageTitle`、`subtitle`、`footer` | 網站與 App HTML 的標題、副標題及頁尾 |
+| `pageTitle`、`subtitle`、`footer` | 本機介面文字 CSV 範本的標題、副標題及頁尾。線上文字請編輯試算表 |
 | `sheetId` | 網站及 App 的 Google 試算表 ID |
 | `syncUrl` | App 相對 QR 圖片來源 |
 | `websiteSyncUrl` | 網站相對 QR 圖片來源；`./` 表示同目錄 |
@@ -80,7 +94,7 @@ App 識別碼使用至少三段的小寫 Java 套件名稱，不可使用保留�
 | `qr/` | 更換或移除不屬於自己班級的 QR 圖片 |
 | 試算表的「連結」與「行事曆」列 | 填入自己的網址、圖片路徑與行事曆嵌入網址 |
 
-需要調整外觀時，可編輯兩份 HTML 中的 CSS；保留 `project-settings` 標記及標題、頁尾結構，供管理工具套用客製化。  
+需要調整外觀時，可編輯兩份 HTML 中的 CSS；保留 `project-settings` 來源設定標記與 `data-text` 文字鍵。
 
 ## 本機預覽（Run Locally）
 
@@ -100,6 +114,9 @@ python3 -m http.server 8000 --bind 127.0.0.1
 | --- | --- |
 | `index.html` | 公告頁面、樣式及資料載入邏輯 |
 | `src-tauri/sheet.js` | 網站及 App 共用的試算表讀取程式 |
+| `src-tauri/board.js` | 共用的公告及文字顯示邏輯 |
+| `src-tauri/subscriptions.js`、`src-tauri/subscriptions.css` | 訂閱選項、目前與預設佈告欄及各表更新 |
+| `src-tauri/interface-text.csv` | 新分頁匯入範本與首次載入用文字 |
 | `config.json` | 搬移時的本機草稿，供管理工具離線編輯及匯出 |
 | `manager.py` | 命令列與互動式管理工具 |
 | `qr/` | 常用連結使用的 QR 圖片 |
@@ -273,21 +290,24 @@ cp config.json.20261116-153000-123456.bak config.json
 ```bash
 python3 -m unittest discover -s tests -v
 node tests/test_frontend.cjs
+node tests/test_subscriptions.cjs
 node tests/test_theme.cjs
 ```
 
 - 1：執行 Python 測試，涵蓋資料操作、行事曆、輸入驗證、互動取消、初始化備份與自動清理；測試使用暫存設定，不會修改正式資料。  
 - 2：執行前端邏輯測試，涵蓋區塊順序、資料渲染、連結、文字跳脫、空資料及載入錯誤；需要 Node.js 18 以上。  
 
-- 3：驗證主題初始選擇、切換、偏好儲存、系統變更與儲存受限時的操作。  
+- 3：驗證多訂閱、新增及取消、目前及預設顯示與各表離線快取。
+
+- 4：驗證主題初始選擇、切換、偏好儲存、系統變更與儲存受限時的操作。
 
 前端測試使用固定資料及 DOM 替身，不會讀寫正式公告；不包含實際瀏覽器排版、QR 圖片內容或外部行事曆的可用性檢查。這些項目請透過本機預覽確認。  
 
 ## Android App
 
-`src-tauri/` 提供 Tauri 2 Android App，前端內建 `index.html` 與 `sheet.js`。公告從共用試算表載入，相對 QR 圖片預設從 GitHub 的 `qr/` 目錄載入。來源設定可透過 `manager.py project` 修改。
+`src-tauri/` 提供 Tauri 2 Android App，前端內建 HTML、共用 JavaScript 與介面文字 CSV 範本。公告從共用試算表載入，相對 QR 圖片預設從 GitHub 的 `qr/` 目錄載入。來源設定可透過 `manager.py project` 修改。
 
-App 會在開啟、回到前景、網路恢復及按下重新整理時更新；請求逾時為 15 秒，失敗時清除畫面上的前次公告，不持久儲存公告。外部連結交由 Opener 開啟，行事曆另提供瀏覽器入口。網站與 App 各自維護 HTML，介面修改後需要重建 APK。App 與 Android launcher 圖示由根目錄 `icon.jpg` 產生，保留原圖比例並補齊為正方形；Android launcher 使用高解析度 WebP，Tauri 內嵌視窗圖示縮至 64×64，避免多帶一份大型 RGBA 點陣資料。重新產生 PNG 圖示後，可安裝 libwebp 並執行 `sh scripts/optimize-android-icons.sh`，同時完成品質 85 的 WebP 轉換與視窗圖示縮小。  
+App 在開啟、回到前景、網路恢復或按下重新整理時更新。每次成功讀取並驗證兩張工作表後，會依試算表 ID 將整份 CSV 與取得時間存在裝置上。重開會先顯示快取；讀取失敗或超過 15 秒時，保留上次資料並顯示取得時間。首次使用且無快取時，會顯示重試提示。QR 圖片與外嵌行事曆仍需網路。外部連結交由 Opener 開啟，行事曆另提供瀏覽器入口。網站與 App 各自維護 HTML，介面修改後需要重建 APK。App 與 Android launcher 圖示由根目錄 `icon.jpg` 產生，保留原圖比例並補齊為正方形；Android launcher 使用高解析度 WebP，Tauri 內嵌視窗圖示縮至 64×64，避免多帶一份大型 RGBA 點陣資料。重新產生 PNG 圖示後，可安裝 libwebp 並執行 `sh scripts/optimize-android-icons.sh`，同時完成品質 85 的 WebP 轉換與視窗圖示縮小。
 
 ### 建置精簡 ARM64-v8a APK
 
@@ -297,7 +317,7 @@ App 會在開啟、回到前景、網路恢復及按下重新整理時更新；�
 cargo tauri android build --apk --target aarch64 --split-per-abi
 ```
 
-原生專案與工具鏈設定同下方 debug 建置說明。此命令產生 `src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk`，簽署後即可安裝。GitHub Release 自 v0.1.2 起使用此 App 的專用簽章。已安裝 v0.1.0 或 v0.1.1 的使用者須先解除安裝舊版，再安裝新版。[下載 v0.1.2](https://github.com/HaveLightII/hsnu-1640/releases/tag/v0.1.2)
+原生專案與工具鏈設定同下方 debug 建置說明。此命令產生 `src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk`，簽署後即可安裝。GitHub Release 自 v0.1.2 起使用此 App 的專用簽章。已安裝 v0.1.0 或 v0.1.1 的使用者須先解除安裝舊版，再安裝新版。[下載最新版 APK](https://github.com/HaveLightII/hsnu-1640/releases/latest)
 
 後續發布請沿用 v0.1.2 的簽章金鑰，以便使用者直接更新。將 `SIGNING_KEYSTORE` 設為該金鑰庫的路徑，再使用 Android SDK Build Tools 的 `apksigner` 簽署並驗證。
 
@@ -326,13 +346,13 @@ node tests/test_theme.cjs src-tauri/index.html
 adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
 ```
 
-安裝前先確認裝置；若已有相同識別碼但不同簽章的 App，保留原 App 並處理簽章來源，避免直接移除造成資料損失。改供其他班級使用時，以 `manager.py project wizard` 同步調整來源、班級文字與 App 識別碼，再重建 APK。  
+安裝前先確認裝置；若已有相同識別碼但不同簽章的 App，保留原 App 並處理簽章來源，避免直接移除造成資料損失。改供其他班級使用時，以 `manager.py project wizard` 調整來源與 App 識別碼，在「介面文字」分頁更新班級文字，再重建 APK。
 
 設定與命令參考：Tauri. (n.d.). [Configuration](https://v2.tauri.app/reference/config/). Tauri. (n.d.). [Command line interface](https://tauri.app/reference/cli/).  
 
 ## 發佈自己的網站（Deployment）
 
-此專案不需要建置程序，可由靜態網站服務提供 `index.html`、`src-tauri/sheet.js` 與 `qr/`。請將客製化結果放在自己的儲存庫，並依所選服務設定網站發佈來源。
+此專案不需要建置程序，可由靜態網站服務提供 `index.html`、`src-tauri/sheet.js`、`src-tauri/board.js`、`src-tauri/subscriptions.js`、`src-tauri/subscriptions.css`、`src-tauri/interface-text.csv` 與 `qr/`。請將客製化結果放在自己的儲存庫，並依所選服務設定網站發佈來源。
 
 ### 設定自己的遠端儲存庫
 
@@ -341,7 +361,7 @@ clone 後的 `origin` 仍指向來源專案。請先在自己的 GitHub 帳號�
 ```bash
 git remote set-url origin https://github.com/YOUR_ACCOUNT/YOUR_REPOSITORY.git
 git remote -v
-git add index.html src-tauri/sheet.js qr/ project.json src-tauri/index.html
+git add index.html src-tauri/sheet.js src-tauri/board.js src-tauri/subscriptions.js src-tauri/subscriptions.css src-tauri/interface-text.csv qr/ project.json src-tauri/index.html
 git commit -m "設定班級公告網站"
 git push -u origin HEAD
 ```
@@ -369,7 +389,7 @@ QR 圖片保留原色，Google 行事曆等外部嵌入內容不受本站主題�
 
 ### 為什麼 clone 後仍看到師大附中 1640 班的內容？
 
-來源專案的 `main` 分支正在用於該班公告。請先複製公開試算表、填入自己的公告，再執行 `python3 manager.py project wizard`，同步修改網站與 App 的文字、來源及識別碼，並更換 QR 圖片與連結。初始化公告不會重設 `project.json`。
+來源專案的 `main` 分支正在用於該班公告。請先複製公開試算表、填入自己的公告，再執行 `python3 manager.py project wizard`，修改來源及識別碼，再編輯「介面文字」分頁並更換 QR 圖片與連結。初始化公告不會重設 `project.json`。
 
 
 ### 如何查看完整指令或指定其他設定檔？
@@ -388,11 +408,11 @@ python3 manager.py --config ./test-config.json cleanup show
 
 ### 為什麼網站顯示讀取設定失敗？
 
-以無痕視窗開啟試算表確認可檢視，並檢查第一張工作表的欄名、類別與日期。部署網站時也須提供 `src-tauri/sheet.js`。
+以無痕視窗開啟試算表確認可檢視，並檢查第一張工作表的欄名、類別與日期。也請核對「介面文字」分頁的欄名與文字鍵，以及網站是否已部署共用 JavaScript 與 CSV 範本。
 
 ### 為什麼已修改公告，網站卻沒有更新？
 
-確認改到 `project.json` 的 `sheetId` 所指向的試算表第一張工作表，待 Google 儲存後重新整理。
+確認改到 `project.json` 的 `sheetId` 所指向的「公告」或「介面文字」工作表，待 Google 儲存後重新整理。
 
 ### 為什麼選擇不儲存離開，資料仍然減少？
 

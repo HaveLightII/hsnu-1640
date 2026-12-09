@@ -11,7 +11,7 @@ function openPage({saved = null, dark = false, blocked = false} = {}) {
   const events = {};
   const media = {matches: dark, addEventListener: (_, handler) => { events.system = handler; }};
   let ready = false;
-  const button = {hidden: true, setAttribute: (key, value) => { attrs[key] = value; },
+  const button = {hidden: true, textContent: '深色模式', setAttribute: (key, value) => { attrs[key] = value; },
     addEventListener: (_, handler) => { events.click = handler; }};
   const store = {value: saved};
   const window = {matchMedia: () => media, addEventListener: (key, handler) => { events[key] = handler; }};
@@ -57,5 +57,5 @@ page.events.click();
 assert.equal(page.root.dataset.theme, 'dark');
 assert.equal(page.attrs['aria-pressed'], 'true');
 assert.ok(html.indexOf('id="theme-init"') < html.indexOf('<style>'));
-assert.match(html, /<header class="title-row">[\s\S]*?<h1>.*?<\/h1>[\s\S]*?id="themeToggle"[\s\S]*?<\/header>/);
+assert.match(html, /<header class="title-row">[\s\S]*?<h1[^>]*>.*?<\/h1>[\s\S]*?id="themeToggle"[\s\S]*?<\/header>/);
 console.log('主題測試通過：初始模式、切換、儲存偏好、系統變更、跨分頁、儲存受限及按鈕狀態');

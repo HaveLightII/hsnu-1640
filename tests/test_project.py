@@ -22,6 +22,7 @@ class ProjectTests(unittest.TestCase):
         self.addCleanup(self.tempDir.cleanup)
         self.root = Path(self.tempDir.name)
         for name in ('project.json', 'index.html', 'config.json', 'src-tauri/index.html', 'src-tauri/sheet.js',
+                     'src-tauri/board.js', 'src-tauri/subscriptions.js', 'src-tauri/subscriptions.css', 'src-tauri/interface-text.csv',
                      'src-tauri/tauri.conf.json', 'src-tauri/capabilities/default.json', 'src-tauri/gen/android/app/build.gradle.kts',
                      'src-tauri/gen/android/app/src/main/res/values/strings.xml',
                      'src-tauri/gen/android/app/src/main/java/io/github/havelightii/hsnu1640/MainActivity.kt'):
@@ -51,12 +52,14 @@ class ProjectTests(unittest.TestCase):
             html = (self.root / name).read_text()
             self.assertIn('https://example.com/classes/123/', html)
             self.assertIn('const sheetId = "my_class_test_sheet";', html)
-            self.assertIn('&lt;script&gt;', html)
             self.assertNotIn(title, html)
-            self.assertIn('聯絡 test@example.com', html)
+        with (self.root / 'src-tauri/interface-text.csv').open(newline='') as source:
+            labels = dict(list(manager.csv.reader(source))[1:])
+        self.assertEqual(labels['pageTitle'], title)
+        self.assertEqual(labels['footer'], '聯絡 test@example.com')
         tauri = json.loads((self.root / 'src-tauri/tauri.conf.json').read_text())
         self.assertEqual(tauri['productName'], 'Example & 班級 100%')
-        self.assertEqual(tauri['build']['frontendDist'], ['index.html', 'sheet.js'])
+        self.assertEqual(tauri['build']['frontendDist'], ['index.html', 'sheet.js', 'board.js', 'subscriptions.js', 'subscriptions.css', 'interface-text.csv'])
         connect = tauri['app']['security']['csp']['connect-src']
         self.assertIn('https://docs.google.com', connect)
         self.assertIn('https://*.googleusercontent.com', connect)
