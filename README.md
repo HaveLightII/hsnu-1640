@@ -297,12 +297,13 @@ App 會在開啟、回到前景、網路恢復及按下重新整理時更新；�
 cargo tauri android build --apk --target aarch64 --split-per-abi
 ```
 
-原生專案與工具鏈設定同下方 debug 建置說明。此命令產生 `src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk`，不建置其他 ABI，也不產生 AAB。未簽章的 APK 須先簽章才能安裝；release 編譯模式與簽章身分是兩件事。此專案的 GitHub 測試下載沿用既有 Android debug 簽章，未建立正式上架身分。  
+原生專案與工具鏈設定同下方 debug 建置說明。此命令產生 `src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk`，簽署後即可安裝。GitHub Release 自 v0.1.2 起使用此 App 的專用簽章。已安裝 v0.1.0 或 v0.1.1 的使用者須先解除安裝舊版，再安裝新版。[下載 v0.1.2](https://github.com/HaveLightII/hsnu-1640/releases/tag/v0.1.2)
 
-若本機已有 Android debug keystore，可使用既有工具簽署：  
+後續發布請沿用 v0.1.2 的簽章金鑰，以便使用者直接更新。將 `SIGNING_KEYSTORE` 設為該金鑰庫的路徑，再使用 Android SDK Build Tools 的 `apksigner` 簽署並驗證。
 
 ```bash
-java -jar ~/bin/uber-apk-signer.jar --apks src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk --ksDebug ~/.android/debug.keystore --out /tmp/hsnu-signed
+apksigner sign --ks "$SIGNING_KEYSTORE" --ks-key-alias hsnu1640 --out HSNU-1640-arm64-v8a.apk src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk
+apksigner verify --verbose --print-certs HSNU-1640-arm64-v8a.apk
 ```
 
 正式發佈到商店時，需另行管理此 App 的正式簽章；不要將正式金鑰、密碼或 keystore 設定提交到 Git。  
