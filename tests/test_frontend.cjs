@@ -31,6 +31,12 @@ async function render(board, labels = defaults) {
   assert.equal(ids.homeworkList.childNodes[0].childNodes[1].textContent, '國文作文\r\n第二段');
   assert.equal(ids.homeworkList.childNodes[0].childNodes[2].childNodes[0].href, 'https://example.com/homework');
   assert.equal(ids.noticeBar.childNodes[1].textContent, '2099-12-02 班會');
+  const general = fixture.replace('科目,範圍', '主題,說明').replace(/^小考,/gm, '活動,').replace(/^作業,/gm, '待辦,');
+  const community = await render(general);
+  assert.equal(community.ids.examList.textContent, ids.examList.textContent);
+  assert.equal(community.ids.homeworkList.textContent, ids.homeworkList.textContent.replaceAll('\r\n', '\n'));
+  const mixedHeader = await render(general.replace('主題,說明', '主題,科目,說明'));
+  assert.match(mixedHeader.ids.examList.textContent, /重複「主題」/);
   assert.equal(ids.quickLinks.childNodes.length, 2);
   assert.equal(ids.calendarWrap.childNodes.length, 1);
   assert.equal(ids.calendarWrap.childNodes[0].src, 'https://calendar.google.com/calendar/embed');

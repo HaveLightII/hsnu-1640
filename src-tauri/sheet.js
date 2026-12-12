@@ -42,10 +42,12 @@ function parseCsv(text) {
 
 function parseBoardSheet(csv) {
     const [header = [], ...rows] = parseCsv(csv);
-    const columns = ["類別", "日期", "科目", "範圍", "內容", "名稱", "網址", "圖片", "提示"];
-    const index = Object.fromEntries(columns.map(name => [name, header.indexOf(name)]));
+    const columns = ["類別", "日期", "主題", "說明", "內容", "名稱", "網址", "圖片", "提示"];
+    const aliases = new Map([["科目", "主題"], ["範圍", "說明"]]);
+    const normalized = header.map(name => aliases.get(name) || name);
+    const index = Object.fromEntries(columns.map(name => [name, normalized.indexOf(name)]));
     for (const name of columns) {
-        if (index[name] < 0 || header.lastIndexOf(name) !== index[name]) {
+        if (index[name] < 0 || normalized.lastIndexOf(name) !== index[name]) {
             throw new SheetError("boardColumn", {column: name});
         }
     }
@@ -61,17 +63,17 @@ function parseBoardSheet(csv) {
         } else if (type === "連結") {
             board.links.push({label: get("名稱"), url, image: get("圖片"), hint: get("提示")});
         } else {
-            if (!["小考", "作業", "事項"].includes(type)) {
+            if (!["活動", "待辦", "事項", "小考", "作業"].includes(type)) {
                 throw new SheetError("boardType", {row: i + 2});
             }
             const date = get("日期");
             if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
                 throw new SheetError("boardDate", {row: i + 2});
             }
-            if (type === "小考") {
-                board.exams.push({date, subject: get("科目"), range: get("範圍")});
+            if (type === "活動" || type === "小考") {
+                board.exams.push({date, subject: get("主題"), range: get("說明")});
             } else {
-                const list = type === "作業" ? board.homework : board.matters;
+                const list = type === "事項" ? board.matters : board.homework;
                 list.push({date, item: get("內容"), link: url});
             }
         }

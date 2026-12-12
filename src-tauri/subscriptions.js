@@ -17,7 +17,8 @@ function subscriptionId(input) {
 async function startBoards(isApp) {
   const defaults = await loadDefaultText();
   const byId = id => document.getElementById(id);
-  const preferencesKey = `classBoard:subscriptions:v1:${sheetId}`;
+  const sitePreferencesKey = `classBoard:subscriptions:v1:${sheetId}`;
+  const preferencesKey = isApp ? "bulletinBoard:app:subscriptions:v1" : sitePreferencesKey;
   const cacheKey = id => `classBoard:snapshot:v1:${id}`;
   const boards = new Map();
   let defaultId;
@@ -26,13 +27,19 @@ async function startBoards(isApp) {
 
   function readPreferences() {
     try {
-      const value = JSON.parse(localStorage.getItem(preferencesKey));
+      let saved = localStorage.getItem(preferencesKey);
+      const migrate = isApp && saved === null;
+      if (migrate) saved = localStorage.getItem(sitePreferencesKey);
+      const value = JSON.parse(saved);
       if (Array.isArray(value?.items) && value.items.every(item =>
         typeof item?.id === "string" && /^[A-Za-z0-9_-]+$/.test(item.id) && typeof item.name === "string")) {
+        if (migrate) {
+          try { localStorage.setItem(preferencesKey, saved); } catch (_) {}
+        }
         return value;
       }
     } catch (_) {}
-    return {items: [{id: sheetId, name: ""}], defaultId: sheetId};
+    return isApp ? {items: []} : {items: [{id: sheetId, name: ""}], defaultId: sheetId};
   }
 
   function persist() {
@@ -74,7 +81,7 @@ async function startBoards(isApp) {
     current.value = currentId || "";
     preferred.value = defaultId || "";
     byId("subscriptionChoices").hidden = !boards.size;
-    byId("restoreBoard").hidden = boards.has(sheetId);
+    if (!isApp) byId("restoreBoard").hidden = boards.has(sheetId);
   }
 
   function restoreCache(entry) {
@@ -211,7 +218,7 @@ async function startBoards(isApp) {
     persist();
     feedback();
   });
-  byId("restoreBoard").addEventListener("click", () => {
+  byId("restoreBoard")?.addEventListener("click", () => {
     byId("subscriptionSource").value = sheetId;
     byId("subscriptionSource").focus();
   });
@@ -250,7 +257,7 @@ async function startBoards(isApp) {
       if (boards.has(id)) return feedback("subscriptions.duplicate");
       const {labels, legacy} = result.data;
       const suggestedName = !legacy && (labels.subtitle || labels.pageTitle);
-      const entry = {id, name: name || (id === sheetId ? "" : suggestedName || id)};
+      const entry = {id, name: name || (!isApp && id === sheetId ? "" : suggestedName || id)};
       boards.set(id, entry);
       if (!defaultId) defaultId = id;
       currentId = id;
@@ -280,7 +287,7 @@ async function startBoards(isApp) {
     window.addEventListener("online", () => refreshBoards(true));
   }
   byId("sheetIdExample").append("https://docs.google.com/spreadsheets/d/",
-    element("strong", "", sheetId), "/edit");
+    element("strong", "", isApp ? "YOUR_SHEET_ID" : sheetId), "/edit");
   syncPreferences(true);
   byId("subscriptionsButton").disabled = false;
   refreshBoards();

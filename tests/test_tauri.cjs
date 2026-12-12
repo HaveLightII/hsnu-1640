@@ -11,7 +11,10 @@ const {openPage, flush, ok, read, defaults, fixture, settings} = require('./boar
     .replace('更新失敗：{error}。顯示 {time} 的資料。', '離線 {time}（{error}）');
   const remote = (csv, text) => url => ok(url.pathname.endsWith('/export') ? csv : text);
   const offline = () => ({ok:false, status:503});
-  const page = openPage({app:true, request:remote(fixture, labels)});
+  const prefsKey = 'bulletinBoard:app:subscriptions:v1';
+  const prefs = JSON.stringify({items:[{id:settings.sheetId, name:'測試佈告欄'}], defaultId:settings.sheetId});
+  const subscribed = () => new Map([[prefsKey, prefs]]);
+  const page = openPage({app:true, storage:subscribed(), request:remote(fixture, labels)});
   await flush();
   assert.equal(page.requests.length, 2);
   assert.equal(page.ids.refreshButton.disabled, false);
@@ -27,9 +30,9 @@ const {openPage, flush, ok, read, defaults, fixture, settings} = require('./boar
   assert.equal(image.href, new URL('qr/test.png', settings.syncUrl).href);
   assert.equal(page.ids.calendarWrap.childNodes[1].textContent, '開啟班曆');
   assert.match(page.ids.syncStatus.textContent, /^更新於 /);
-  assert.equal(page.storage.size, 1);
-  const [[key, saved]] = page.storage;
-  assert.ok(key.includes(settings.sheetId));
+  assert.equal(page.storage.size, 2);
+  const key = 'classBoard:snapshot:v1:' + settings.sheetId;
+  const saved = page.storage.get(key);
   const snapshot = JSON.parse(saved);
   assert.equal(snapshot.textCsv, labels);
   assert.equal(snapshot.boardCsv, fixture);
@@ -39,7 +42,7 @@ const {openPage, flush, ok, read, defaults, fixture, settings} = require('./boar
   await flush();
   assert.deepEqual(page.opened, ['https://example.com/open']);
 
-  const cold = openPage({app:true, request:offline});
+  const cold = openPage({app:true, storage:subscribed(), request:offline});
   await flush();
   assert.match(cold.ids.syncStatus.textContent, /更新失敗.*HTTP 503/);
   assert.match(cold.ids.examList.textContent, /無法取得遠端資料/);
@@ -59,16 +62,19 @@ const {openPage, flush, ok, read, defaults, fixture, settings} = require('./boar
     assert.match(restored.ids.syncStatus.textContent, /^離線 /);
   }
 
-  const stale = openPage({app:true, storage:new Map([[key, '{broken']]), request:offline});
+  const stale = openPage({app:true, storage:subscribed().set(key, '{broken'), request:offline});
   await flush();
   assert.match(stale.ids.examList.textContent, /無法取得遠端資料/);
-  const wrongSheet = openPage({app:true, storage:new Map([[key + '-other', saved]]), request:offline});
+  const wrongSheet = openPage({app:true, storage:subscribed().set(key + '-other', saved), request:offline});
   await flush();
   assert.match(wrongSheet.ids.examList.textContent, /無法取得遠端資料/);
   const blocked = openPage({app:true, request:remote(fixture, labels), storage:{
     get() { throw Error(); }, set() { throw Error(); }
   }});
   await flush();
+  assert.equal(blocked.requests.length, 0);
+  blocked.ids.subscriptionSource.value = settings.sheetId;
+  await blocked.ids.subscriptionForm.events.submit({preventDefault() {}});
   assert.match(blocked.ids.examList.textContent, /最近/);
   assert.match(blocked.ids.syncStatus.textContent, /裝置無法儲存/);
 

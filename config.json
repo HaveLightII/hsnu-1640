@@ -1,83 +1,10 @@
 {
-  "exams": [
-    {
-      "date": "2026-12-04",
-      "subject": "歷史",
-      "range": "選修L1"
-    },
-    {
-      "date": "2026-12-07",
-      "subject": "英文",
-      "range": "level5單字9-4~10-1"
-    },
-    {
-      "date": "2026-12-10",
-      "subject": "英文",
-      "range": "12月雜誌第一週"
-    }
-  ],
-  "homework": [
-    {
-      "date": "2026-12-04",
-      "item": "數A/數乙習作二段範圍",
-      "link": ""
-    },
-    {
-      "date": "2026-12-11",
-      "item": "地理/二段講義/期限不明",
-      "link": ""
-    }
-  ],
-  "matters": [
-    {
-      "date": "2026-12-08",
-      "item": "三模Day1",
-      "link": ""
-    },
-    {
-      "date": "2026-12-09",
-      "item": "三模Day2",
-      "link": ""
-    },
-    {
-      "date": "2026-12-17",
-      "item": "事假回條->班長",
-      "link": ""
-    },
-    {
-      "date": "2026-12-30",
-      "item": "視力回條->老師",
-      "link": ""
-    }
-  ],
-  "links": [
-    {
-      "label": "查詢我的積分",
-      "url": "https://docs.google.com/spreadsheets/d/1Qfgs-Q1xZXFvOItKbJ9XCMxUvvyvPaOqbvj2-_CK7-E/edit?usp=sharing",
-      "image": "qr/points.png",
-      "hint": "掃描 QR code 或點擊連結"
-    },
-    {
-      "label": "確認出席（9:00 報到）",
-      "url": "https://docs.google.com/spreadsheets/d/1PvEQlh2XYOFbcYxGHvJxVd56lWSA_Cnbxg8rw1LYMsM/edit?usp=sharing",
-      "image": "qr/attendance.png",
-      "hint": "掃描 QR code 或點擊連結"
-    },
-    {
-      "label": "與 Mark 登記會談",
-      "url": "https://docs.google.com/document/d/11c9enaYtxP38lI158IXoqb64DBojNorKszQW5_gBwtQ/edit?usp=sharing",
-      "image": "qr/chat.png",
-      "hint": "掃描 QR code 或點擊連結"
-    },
-    {
-      "label": "座位偏好調查",
-      "url": "https://forms.gle/1dxj1hrv1GPtF7J18",
-      "image": "qr/seating.png",
-      "hint": "掃描 QR code 或點擊連結"
-    }
-  ],
+  "exams": [],
+  "homework": [],
+  "matters": [],
+  "links": [],
   "calendar": {
-    "url": "https://calendar.google.com/calendar/embed?src=c_e6ceeab77c8cea8863b2e8df34854ce4b8ca0e4a859ad3118ac61e08fa343fdd%40group.calendar.google.com&ctz=Asia%2FTaipei"
+    "url": ""
   },
-  "cleanupPolicy": "beforeToday"
+  "cleanupPolicy": "never"
 }

@@ -1,4 +1,4 @@
-"""班級公告統一管理工具，僅使用 Python 標準函式庫。"""
+"""公開佈告欄管理工具，僅使用 Python 標準函式庫。"""
 import argparse
 import csv
 import io
@@ -18,7 +18,7 @@ projectPath = Path(__file__).resolve().parent
 projectFields = {"appName": "App 名稱", "pageTitle": "頁面標題", "subtitle": "副標題",
                  "footer": "頁尾與聯絡資訊", "syncUrl": "App／共同 QR 圖片基底網址",
                  "websiteSyncUrl": "網站 QR 圖片基底網址（./ 表示同目錄）", "appIdentifier": "Android App 識別碼",
-                 "sheetId": "公告 Google 試算表 ID"}
+                 "sheetId": "網站預設佈告欄的 Google 試算表 ID"}
 sectionFields = {
     "exams": ("date", "subject", "range"),
     "homework": ("date", "item", "link"),
@@ -28,7 +28,7 @@ sectionFields = {
 datedSections = ("exams", "homework", "matters")
 cleanupPolicies = {"never": "不自動刪除", "beforeToday": "自動刪除（不含當日）",
                    "throughToday": "自動刪除（包含當日）"}
-fieldLabels = {"date": "日期", "subject": "科目", "range": "範圍", "item": "內容",
+fieldLabels = {"date": "日期", "subject": "主題", "range": "說明", "item": "內容",
                "link": "相關連結", "label": "名稱", "url": "網址", "image": "圖片路徑", "hint": "提示文字"}
 
 
@@ -108,12 +108,16 @@ def sortRows(config):
     return changed
 
 
-def exportSheet(config, output):
-    columns = ("類別", "日期", "科目", "範圍", "內容", "名稱", "網址", "圖片", "提示")
+def exportSheet(config, output, classFormat=False):
     labels = {**fieldLabels, "link": "網址", "image": "圖片", "hint": "提示"}
+    if classFormat:
+        labels.update(subject="科目", range="範圍")
+    columns = ("類別", "日期", labels["subject"], labels["range"], "內容", "名稱", "網址", "圖片", "提示")
     writer = csv.DictWriter(output, fieldnames=columns)
     writer.writeheader()
-    for section, category in (("exams", "小考"), ("homework", "作業"), ("matters", "事項"), ("links", "連結")):
+    for section, category in (("exams", "小考" if classFormat else "活動"),
+                              ("homework", "作業" if classFormat else "待辦"),
+                              ("matters", "事項"), ("links", "連結")):
         for row in config[section]:
             writer.writerow({"類別": category, **{labels[key]: value for key, value in row.items()}})
     writer.writerow({"類別": "行事曆", "網址": config["calendar"]["url"]})
@@ -153,7 +157,7 @@ def applyCleanup(path, config):
     if removed:
         print(f"已依 {cleanupPolicies[policy]} 清理 {removed} 筆資料並立即儲存")
     if reordered:
-        print("已依日期重新排序小考、作業與事項並立即儲存")
+        print("已依日期重新排序活動、待辦與事項並立即儲存")
 
 
 def initialize(path):
@@ -163,14 +167,14 @@ def initialize(path):
         shutil.copy2(path, backupPath)
         print(f"已備份：{backupPath}")
     saveConfig(path, emptyConfig())
-    print("已初始化：小考、作業、事項、常用連結及行事曆設定均已清空")
+    print("已初始化：活動、待辦、事項、常用連結及行事曆設定均已清空")
 
 
 def validateProject(settings):
     if not isinstance(settings, dict) or set(settings) != set(projectFields):
         raise ValueError("project.json 欄位不完整")
     for key, value in settings.items():
-        if not isinstance(value, str) or (key != "footer" and not value.strip()):
+        if not isinstance(value, str) or (key not in ("subtitle", "footer") and not value.strip()):
             raise ValueError(f"{projectFields[key]}必須是字串且不可空白")
         if any(ord(char) < 32 for char in value):
             raise ValueError(f"{projectFields[key]}不可包含換行或控制字元")
@@ -199,7 +203,7 @@ def validateProject(settings):
         true try typealias typeof val var void volatile when while""".split())
     if (not re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,}", identifier)
             or reserved.intersection(identifier.split("."))):
-        raise ValueError("App 識別碼須為至少三段的小寫 Java 套件名稱，例如 org.example.class1640")
+        raise ValueError("App 識別碼須為至少三段的小寫 Java 套件名稱，例如 org.example.bulletin")
 
 
 def loadProject(root, sheetId=None):
@@ -393,7 +397,7 @@ def interactive(path):
     applyCleanup(path, config)
     sections = {"1": "exams", "2": "homework", "3": "matters", "4": "links", "5": "calendar"}
     while True:
-        print("\n1. 小考  2. 作業  3. 事項  4. 常用連結  5. 行事曆")
+        print("\n1. 活動  2. 待辦  3. 事項  4. 常用連結  5. 行事曆")
         print("6. 儲存並離開  7. 不儲存離開  8. 初始化（立即儲存）  9. 自動清理設定")
         print("10. 網站／App 客製化設定（立即套用）")
         print(f"目前清理模式：{cleanupPolicies[config['cleanupPolicy']]}")
@@ -463,10 +467,11 @@ def interactive(path):
 
 
 def buildParser():
-    parser = argparse.ArgumentParser(description="班級公告管理；無子指令時進入互動模式")
+    parser = argparse.ArgumentParser(description="公開佈告欄管理工具，無子指令時進入互動模式")
     parser.add_argument("--config", type=Path, default=configPath, help="設定檔路徑")
     commands = parser.add_subparsers(dest="command")
-    commands.add_parser("export-csv", help="將本機公告輸出為試算表 CSV，保留過期資料")
+    exportParser = commands.add_parser("export-csv", help="將本機公告輸出為試算表 CSV，保留過期資料")
+    exportParser.add_argument("--class-format", action="store_true", help="匯出舊版班級試算表的欄名與類別")
     projectParser = commands.add_parser("project", help="客製化網站與 App；不讀寫或清理公告")
     projectParser.add_argument("--root", type=Path, default=projectPath, help="專案根目錄")
     projectActions = projectParser.add_subparsers(dest="action", required=True)
@@ -480,8 +485,12 @@ def buildParser():
         projectSet.add_argument(f"--{option}", dest=key)
     initParser = commands.add_parser("init", help="備份後清空所有設定")
     initParser.add_argument("--yes", action="store_true", help="確認初始化")
+    sectionNames = {"exams": "events", "homework": "tasks"}
+    fieldNames = {"subject": "title", "range": "description"}
     for section, fields in sectionFields.items():
-        sectionParser = commands.add_parser(section)
+        name = sectionNames.get(section, section)
+        sectionParser = commands.add_parser(name, aliases=[section] if name != section else [])
+        sectionParser.set_defaults(section=section)
         actions = sectionParser.add_subparsers(dest="action", required=True)
         actions.add_parser("list")
         for action in ("add", "edit"):
@@ -489,7 +498,8 @@ def buildParser():
             if action == "edit":
                 actionParser.add_argument("index", type=int)
             for key in fields:
-                actionParser.add_argument(f"--{key}")
+                options = [f"--{fieldNames[key]}", f"--{key}"] if key in fieldNames else [f"--{key}"]
+                actionParser.add_argument(*options, dest=key, help=fieldLabels[key])
         deleteParser = actions.add_parser("delete")
         deleteParser.add_argument("index", type=int)
         if section != "links":
@@ -543,10 +553,10 @@ def main(argv=None):
             return 0
         config = loadConfig(path)
         if args.command == "export-csv":
-            exportSheet(config, sys.stdout)
+            exportSheet(config, sys.stdout, args.class_format)
             return 0
         applyCleanup(path, config)
-        section = args.command
+        section = getattr(args, "section", args.command)
         if section == "cleanup":
             if args.action == "show":
                 print(f"{config['cleanupPolicy']}：{cleanupPolicies[config['cleanupPolicy']]}")

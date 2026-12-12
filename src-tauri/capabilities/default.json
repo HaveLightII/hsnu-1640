@@ -1,6 +1,6 @@
 {
   "identifier": "main-capability",
-  "description": "班級公告主視窗之外部連結權限",
+  "description": "佈告欄主視窗的外部連結權限",
   "windows": [
     "main"
   ],

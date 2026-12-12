@@ -3,5 +3,5 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .run(tauri::generate_context!())
-        .expect("無法啟動班級公告 App");
+        .expect("無法啟動佈告欄 App");
 }

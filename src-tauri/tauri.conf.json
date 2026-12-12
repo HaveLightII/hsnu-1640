@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "HSNU 1640",
+  "productName": "佈告欄",
   "version": "0.2.0",
   "identifier": "io.github.havelightii.hsnu1640",
   "build": {
@@ -19,7 +19,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "HSNU 1640",
+        "title": "佈告欄",
         "width": 420,
         "height": 860
       }

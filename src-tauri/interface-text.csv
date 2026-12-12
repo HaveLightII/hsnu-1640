@@ -1,18 +1,18 @@
 鍵,文字
-pageTitle,小考日程表
-subtitle,HSNU 1640 小考日程表
-footer,所有內容仍以學校公告為準；日程如有不齊全請私訊我或聯絡 310394@gs.hs.ntnu.edu.tw ；本網頁前端有使用AI工具的協助。
+pageTitle,佈告欄
+subtitle,
+footer,
 themeToggle,深色模式
 switchToLight,切換為淺色模式
 switchToDark,切換為深色模式
-examsHeading,近期小考
-homeworkHeading,近期作業
+examsHeading,活動日程
+homeworkHeading,近期待辦
 mattersHeading,近期事項
 linksHeading,常用連結
 calendarHeading,行事曆
 loading,讀取中…
-emptyExams,目前沒有小考資料
-emptyHomework,目前沒有近期作業
+emptyExams,目前沒有活動
+emptyHomework,目前沒有近期待辦
 emptyMatters,目前沒有近期事項
 emptyLinks,目前沒有常用連結
 emptyCalendar,尚未設定行事曆
@@ -20,7 +20,7 @@ nextExam,最近
 noticeHeading,近期重要事項
 relatedLink,相關連結
 qrAlt,{label} QR code
-calendarTitle,班級行事曆
+calendarTitle,行事曆
 openCalendar,在瀏覽器開啟行事曆
 weekday0,週日
 weekday1,週一
@@ -57,12 +57,12 @@ subscriptions.add,新增訂閱
 subscriptions.source,Google 試算表網址或 ID
 subscriptions.name,顯示名稱（選填）
 subscriptions.submit,訂閱並顯示
-subscriptions.home,hsnu-1640
+subscriptions.home,本站佈告欄
 subscriptions.restore,填入本站試算表
 subscriptions.help,如何訂閱公開佈告欄？
 subscriptions.helpShare,請擁有者在 Google 試算表點選「共用」，將「一般存取權」設為「知道連結的使用者」，權限選「檢視者」，再複製連結。
 subscriptions.helpId,可直接貼上共用連結，或只貼網址中 /d/ 和 /edit 之間的試算表 ID。網址末尾的 gid 只代表工作表分頁。
-subscriptions.helpFormat,請使用佈告欄格式的試算表，第一個分頁需有類別、日期、科目、範圍、內容、名稱、網址、圖片、提示這九個欄名。
+subscriptions.helpFormat,第一個分頁需有類別、日期、主題、說明、內容、名稱、網址、圖片、提示九欄。舊表的「科目、範圍」也可以使用。
 subscriptions.none,尚未訂閱佈告欄。請開啟「訂閱選項」新增試算表。
 subscriptions.invalid,請貼上 Google 試算表的共用網址或試算表 ID。
 subscriptions.duplicate,這份試算表已在訂閱清單中。

@@ -404,7 +404,6 @@
         </div>
         <div class="form-actions">
           <button id="subscribeButton" class="theme-toggle" type="submit" data-text="subscriptions.submit"></button>
-          <button id="restoreBoard" class="theme-toggle" type="button" data-text="subscriptions.restore" hidden></button>
         </div>
       </fieldset>
     </form>
@@ -419,7 +418,7 @@
     <p id="subscriptionMessage" role="status" aria-live="polite"></p>
   </div>
   <p class="subtitle" data-text="subtitle"></p>
-  <div class="sync-row" id="syncRow">
+  <div class="sync-row" id="syncRow" hidden>
     <p id="syncStatus" role="status" aria-live="polite"></p>
     <button id="refreshButton" class="theme-toggle" type="button" data-text="refresh" disabled></button>
   </div>
@@ -470,7 +469,7 @@
 <script src="subscriptions.js"></script>
 <script>
   // project-settings:start
-  const resourceBase = new URL("https://raw.githubusercontent.com/havelightii/hsnu-1640/main/", window.location.href).href;
+  const resourceBase = new URL("https://raw.githubusercontent.com/HaveLightII/sheet-bulletin/main/", window.location.href).href;
   const sheetId = "1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7e-g";
   // project-settings:end
 

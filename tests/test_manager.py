@@ -62,6 +62,17 @@ class ManagerTests(unittest.TestCase):
         self.assertEqual(calendar['類別'], '行事曆')
         self.assertEqual(self.path.read_bytes(), before)
 
+    def testGeneralCommandsAndClassExport(self):
+        self.runCommand('events', 'add', '--date', '2099-01-01', '--title', '讀書會', '--description', '交流心得')
+        self.runCommand('tasks', 'add', '--date', '2099-01-02', '--item', '回覆出席')
+        self.assertIn('讀書會', self.runCommand('exams', 'list').stdout)
+        event, task, _ = csv.DictReader(io.StringIO(self.runCommand('export-csv').stdout))
+        self.assertEqual((event['類別'], event['主題'], event['說明']), ('活動', '讀書會', '交流心得'))
+        self.assertEqual((task['類別'], task['內容']), ('待辦', '回覆出席'))
+        old, task, _ = csv.DictReader(io.StringIO(self.runCommand('export-csv', '--class-format').stdout))
+        self.assertEqual((old['類別'], old['科目'], old['範圍']), ('小考', '讀書會', '交流心得'))
+        self.assertEqual(task['類別'], '作業')
+
     def testInvalidEditIsAtomic(self):
         self.runCommand('matters', 'add', '--date', '2026-12-01', '--item', '原內容')
         original = self.path.read_bytes()

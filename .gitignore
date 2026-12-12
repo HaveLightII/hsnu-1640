@@ -4,3 +4,5 @@ config.json.*.bak
 .config-*
 
 *.tar.gz
+/dist/
+/.wrangler/
