@@ -2,7 +2,7 @@
 
 用一份 Google 試算表發布活動、待辦、重要事項、常用連結與行事曆。社區、社團、團隊或班級都可以建立自己的佈告欄。發布者編輯試算表，讀者重新整理網站或 Android App 就能看到更新。
 
-- **網站**　第一次造訪本專案的 Cloudflare Pages 會顯示師大附中 1640 班。之後可以訂閱其他佈告欄，並選擇每次開啟時要看的那一個。[1640 班公告試算表](https://docs.google.com/spreadsheets/d/1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7e-g/edit)
+- **網站**　第一次造訪本專案的 Cloudflare Pages 會顯示師大附中 1640 班。之後可以訂閱其他佈告欄，並選擇每次開啟時要看的那一個。[開啟 1640 班佈告欄](https://sheet-bulletin.pages.dev/)
 - **Android App**　這份原始碼建置的 App 首次啟動時，訂閱清單是空的。打開「訂閱選項」，貼上發布者提供的公開試算表網址或 ID，按「訂閱並顯示」。第一個訂閱會成為預設，成功載入後也能離線查看。[已發布的 APK](https://github.com/HaveLightII/sheet-bulletin/releases/latest)
 
 ## 在 App 訂閱師大附中 1640 班公告
@@ -64,9 +64,16 @@ https://docs.google.com/spreadsheets/d/1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7
    ```
 
 3. 開啟 [本機預覽](http://localhost:8000)，確認標題、公告、連結、圖片與行事曆。按 Ctrl+C 停止預覽。
-4. 將檔案提交到自己的 GitHub 儲存庫。在 Cloudflare 控制台開啟 **Workers & Pages**，建立 **Pages** 專案，連接該 GitHub 儲存庫。正式分支選 `main`，框架選 `None`，根目錄留空，建置命令填寫 `sh scripts/build-pages.sh`，輸出目錄填寫 `dist`。儲存並部署後，開啟 Cloudflare 指派的 `.pages.dev` 網址。之後推送到正式分支，Cloudflare 就會更新網站。[Cloudflare Pages 的 GitHub 整合](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)
+4. 本站採用 **Cloudflare Pages 直接上傳**。自架時，在 Cloudflare 控制台的 **Workers & Pages** 建立 **Pages → Direct Upload** 專案，並將 `wrangler.jsonc` 的 `name` 換成自己的專案名稱。使用現有專案的人可直接進行下一步。[Cloudflare 直接上傳說明](https://developers.cloudflare.com/pages/get-started/direct-upload/)
+5. 安裝 Node.js 與 npm，在專案根目錄執行下列指令。第一次使用 Wrangler 時需授權登入 Cloudflare 帳號。
 
-`sh scripts/build-pages.sh` 會重建 `dist/`，放入網站 HTML、共用 JavaScript、樣式、介面文字及 QR 圖片。可在本機執行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist` 核對發布內容。日常修改試算表後，讀者重新整理即可看到公告。
+   ```bash
+   npx wrangler@4 login
+   sh scripts/build-pages.sh
+   npx wrangler@4 pages deploy dist --branch main
+   ```
+
+`scripts/build-pages.sh` 會重建 `dist/`，放入網站 HTML、共用 JavaScript、樣式、介面文字及 QR 圖片。可執行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist` 預覽待發布檔案。修改網站程式後重新執行建置與上傳兩個指令。GitHub 保存原始碼，正式網站由 Cloudflare Pages 提供。日常編輯試算表後，讀者重新整理即可看到公告。
 
 ### 專案設定
 
