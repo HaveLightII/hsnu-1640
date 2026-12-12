@@ -15,7 +15,7 @@
 https://docs.google.com/spreadsheets/d/1J67tkNsmwB5NOOQj5gFRi07G8vwFA45nr6pKpaw7e-g/edit
 ```
 
-已儲存訂閱清單的使用者更新後會沿用原設定。舊版曾自動顯示班級公告、但從未儲存訂閱設定的人，可依上面步驟加入。
+安裝 v0.3.0 前請確認舊版版本。GitHub 發布的 v0.1.0、v0.1.1 可直接更新。v0.1.2、v0.2.0 使用另一把簽章金鑰，請先記下各訂閱的試算表網址或 ID，再解除安裝舊版、安裝新版並重新訂閱。解除安裝會清除本機訂閱、偏好和離線快取。
 
 ## 建立自己的佈告欄
 
@@ -156,12 +156,15 @@ cargo tauri android build --debug --apk --target aarch64
 cargo tauri android build --apk --target aarch64 --split-per-abi
 ```
 
-未簽署的產物位於 `src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk`。GitHub Release 自 v0.1.2 起沿用此 App 的專用簽章。`SIGNING_KEYSTORE` 指向該金鑰庫，由原發布者使用 Android SDK Build Tools 簽署與驗證。v0.1.0 與 v0.1.1 的簽章不同，使用者需先移除舊版才能安裝。
+未簽署的產物位於 `src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk`。v0.3.0 使用 release 模式建置，由原發布者以這台 Mac 的 Android debug 金鑰簽署。簽章憑證的 SHA-256 為 `7f30278f730f686e272c4249becde81aca64240138fb398565e0de5ae61f3932`。其他電腦產生的 debug 金鑰有各自的憑證。
+
+原發布者使用以下命令簽署已對齊的 APK，並以 Android SDK Build Tools 驗證。GitHub Release 的 `SHA256SUMS.txt` 提供最終 APK 的檔案校驗碼。
 
 ```bash
-apksigner sign --ks "$SIGNING_KEYSTORE" --ks-key-alias hsnu1640 --out bulletin-board-arm64-v8a.apk \
-  src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk
-apksigner verify --verbose --print-certs bulletin-board-arm64-v8a.apk
+java -jar ~/bin/uber-apk-signer.jar --ksDebug ~/.android/debug.keystore --skipZipAlign \
+  --apks src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release-unsigned.apk --out signed
+zipalign -c -P 16 4 signed/app-arm64-release-debugSigned.apk
+apksigner verify --verbose --print-certs signed/app-arm64-release-debugSigned.apk
 ```
 
 發布版本只提供 ARM64-v8a，使用 Rust LTO、單一 codegen unit、`opt-level = "z"`、panic abort 與符號移除。Android 啟用 R8、縮減資源，保留預設、英文及繁體中文原生語系。前端內建 HTML、JavaScript、CSS 與文字範本，使用裝置的 WebView。[Tauri 設定](https://v2.tauri.app/reference/config/) · [Android 縮減 App 大小](https://developer.android.com/topic/performance/reduce-apk-size)
