@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "佈告欄",
-  "version": "0.2.0",
+  "productName": "Sheet Bulletin",
+  "version": "0.3.0",
   "identifier": "io.github.havelightii.hsnu1640",
   "build": {
     "removeUnusedCommands": true,
@@ -19,7 +19,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "佈告欄",
+        "title": "Sheet Bulletin",
         "width": 420,
         "height": 860
       }

@@ -1,6 +1,6 @@
 [package]
 name = "hsnu1640"
-version = "0.2.0"
+version = "0.3.0"
 description = "Android reader for public bulletin boards published with Google Sheets"
 edition = "2021"
 rust-version = "1.90"
