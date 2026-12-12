@@ -1,0 +1,47 @@
+name: 錯誤回報
+description: 回報顯示、訂閱、離線閱讀或管理工具的異常行為。
+labels: [bug]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 問題發生在哪裡？
+      multiple: true
+      options:
+        - 網站
+        - Android App
+        - Google 試算表或 CSV 範本
+        - Python 管理工具（manager.py）
+        - 建置或部署
+        - 其他或不確定
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 發生前做了哪些操作？
+      description: 若問題偶爾才出現，可描述最近一次發生的經過。
+      placeholder: |
+        1. 在 Android App 訂閱兩個佈告欄。
+        2. 將第二個設為「預設顯示」。
+        3. 關閉 App 後重新開啟。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 實際發生什麼事？
+      description: 可附上畫面顯示的錯誤訊息或截圖。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你預期會看到什麼？
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 使用環境與版本
+      description: 網站可填瀏覽器，App 可填 Android 與 App 版本，管理工具可填作業系統與 Python 版本。

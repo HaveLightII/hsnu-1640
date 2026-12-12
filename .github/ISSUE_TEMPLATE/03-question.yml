@@ -1,0 +1,20 @@
+name: 使用提問
+description: 詢問如何訂閱佈告欄、設定試算表、使用管理工具或自行架站。
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [使用手冊與常見問題](https://github.com/HaveLightII/sheet-bulletin/blob/main/README.md#測試與問題排查)提供訂閱及架站說明。若想確認某則公告的日期或內容，請直接聯絡該佈告欄的發布者。
+  - type: textarea
+    id: question
+    attributes:
+      label: 你在哪一步需要協助？
+      placeholder: 我已建立自己的 Google 試算表，想讓讀者訂閱後看到社團名稱。這個名稱要在哪裡設定？
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: 已試過的方法
+      description: 可附上你參考的說明、使用的指令或畫面上的訊息。

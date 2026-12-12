@@ -1,0 +1,19 @@
+name: 功能建議
+description: 提出能改善公告發布、閱讀或管理流程的想法。
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: 你想完成什麼事？
+      description: 請描述誰在什麼情況下使用佈告欄，以及目前遇到的困難。
+      placeholder: 我在 Android App 訂閱了多個社團的佈告欄，每次想找其中一則活動時，都要逐一切換。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 你希望如何改善？
+      description: 可以描述理想的操作方式，或舉例說明改善後能做到什麼。
+    validations:
+      required: true
